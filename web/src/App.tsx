@@ -14,7 +14,7 @@ import Trends from './pages/Trends';
 export function Logo() {
   return (
     <span className="logo" aria-label="Clyps">
-      Cl<span className="logo-cut">y</span>ps
+      clyps<span className="logo-dot">.</span>
     </span>
   );
 }
