@@ -23,6 +23,7 @@ import {
   RESULT_TYPES, STUDIO_OPERATIONS, bridgeConfigured, bridgeList, cancelRequest, checkBridgeToken, claim, complete, createRequest, fail,
   getRequest, getResult, listForClip, listForJob, listForUser, requestJson, resultsFor, retryRequest, saveResult,
 } from './studio.js';
+import { enqueueAuto, isAutomatic } from './studio-auto.js';
 import {
   accountNames, createPosts, disconnect, finishLogin, listAccounts, loginUrl, postJson, publicClipPath, runDuePosts, verifyPublicClip, type PostRow,
 } from './meta.js';
@@ -635,6 +636,7 @@ export function createApp() {
     }
     try {
       const r = createRequest(user.id, clip, req.body ?? {});
+      if (isAutomatic(r)) enqueueAuto(r.id);
       res.status(201).json({ request: requestJson(r, []) });
     } catch (err) {
       if (err instanceof UserError) return void res.status(400).json({ error: err.message });

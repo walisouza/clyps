@@ -50,7 +50,7 @@ Cada pedido traz `clip` (título, formato, duração, transcrição, legenda do 
 |---|---|---|
 | Voz de estúdio | Adobe (Podcast) | `media_enhance_speech` |
 | Outros formatos | Adobe Express | `video_resize` |
-| Edição completa | ffmpeg + Adobe | gancho, cortes, legendas, cor e trilha de [estilo-zion.md](estilo-zion.md) |
+| Edição completa | Clyps (automático) | Sozinha e sem instruções, o próprio Clyps faz na hora com o template Pregação (`server/src/studio-auto.ts`), sem fila e sem IA. Com instruções ou outras edições, vai para o Claude (gancho em cartão etc.). |
 | Correção de cor | ffmpeg | receita de cor de [estilo-zion.md](estilo-zion.md) |
 | Mais nitidez | ffmpeg | `scale=1080:1920:flags=lanczos` + `unsharp` |
 | Capa do clipe | Adobe | `video_render_frame` + Photoshop na nuvem (`image_remove_background`, `image_generative_expand`, `image_apply_adjustments`) |
