@@ -3,6 +3,7 @@ import { config } from './config.js';
 import { rm } from 'node:fs/promises';
 import { claimNextJob, db, recoverInterruptedJobs, staleFailedUploads, updateJob } from './db.js';
 import { resumePendingRerenders } from './editor.js';
+import { scanAuto } from './studio-auto.js';
 import { startScheduler } from './meta.js';
 import { processJob } from './pipeline.js';
 import { startTrends } from './trends.js';
@@ -32,6 +33,8 @@ async function workerLoop() {
 db();
 recoverInterruptedJobs();
 resumePendingRerenders();
+scanAuto();
+setInterval(scanAuto, 2 * 60 * 1000).unref();
 startScheduler();
 startTrends();
 

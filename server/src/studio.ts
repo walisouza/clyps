@@ -33,7 +33,7 @@ export const STUDIO_OPERATIONS: StudioOperation[] = [
   {
     id: 'estilo',
     label: 'Edição completa',
-    description: 'Gancho, cortes, legendas, cor e trilha no estilo de pregação de referência.',
+    description: 'Cortes nas pausas, 1,1x, legenda palavra por palavra, cor e trilha. Sozinha e sem instruções, o Clyps faz na hora; com instruções ou outras edições, vai para o Claude.',
     hint: 'Seguir docs/estilo-zion.md inteiro: gancho em cartão de 3 s, troca de enquadramento a cada 2–5 s, legenda em duas camadas (Archivo Bold + destaque Playfair Italic), cor da receita ffmpeg, trilha pad original com ducking, voz em -14 LUFS. Apps: ffmpeg e Adobe for creativity (sem Magnific).',
   },
   {
