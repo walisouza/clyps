@@ -21,6 +21,7 @@ WORKDIR /app/server
 COPY server/package.json server/package-lock.json* ./
 RUN npm install --omit=dev
 COPY server/src ./src
+COPY server/assets ./assets
 COPY --from=web /web/dist /app/web/dist
 
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/data WEB_DIR=/app/web/dist RNNOISE_MODEL=/usr/share/clyps/std.rnnn

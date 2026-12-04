@@ -2,6 +2,7 @@ import { rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { clipAudioFilter, passthroughAudioFilter } from './audio.js';
 import { buildAss } from './captions.js';
+import { burnPregacao } from './pregacao.js';
 import { config } from './config.js';
 import { framingFilter, targetSize, type CleanKind, type Framing } from './framing.js';
 import { audioChannels, burnFromClean, outputSize, probe, renderClip, type Probe } from './media.js';
@@ -82,6 +83,30 @@ export async function finalizeFromClean(input: {
   const target = targetSize(input.aspect, input.cleanKind, src);
   // Clipe antigo já vem reenquadrado (com fundo desfocado, se era o caso): aí o zoom só recorta.
   const framing = input.cleanKind === 'framed' ? { ...input.framing, layout: 'fill' as const } : input.framing;
+
+  // Template "Pregação": cortes nas pausas, 1,1x, legenda em duas camadas, cor e trilha (tudo com ffmpeg).
+  if (input.captions.enabled && input.captions.style === 'pregacao' && clipWords.length) {
+    try {
+      await burnPregacao({
+        clean: input.clean,
+        out: tmp,
+        offsetSec: input.start - input.cleanStart,
+        durationSec: input.end - input.start,
+        framing: framingFilter(src, target, framing),
+        width: target.w,
+        height: target.h,
+        words: clipWords,
+        assPath,
+        scale: CAPTION_SCALE[input.captions.size],
+        writeAss: (p, c) => writeFile(p, c),
+      });
+      await rename(tmp, input.out);
+    } finally {
+      await rm(tmp, { force: true });
+      await rm(assPath, { force: true });
+    }
+    return { transcript: transcriptOf(clipWords) };
+  }
 
   if (input.captions.enabled && clipWords.length) {
     const { w: width, h: height } = target;

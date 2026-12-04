@@ -197,6 +197,7 @@ export default function NewClip({ features }: { features?: Features }) {
               { value: 'karaoke', label: 'Karaokê', hint: 'palavra destacada' },
               { value: 'bold', label: 'Impacto', hint: 'poucas palavras, grande' },
               { value: 'minimal', label: 'Discreta' },
+              { value: 'pregacao', label: 'Pregação', hint: 'edição completa: cortes nas pausas, 1,1x, cor e trilha' },
             ]}
           />
         )}
