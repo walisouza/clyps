@@ -1,5 +1,5 @@
 import type { Framing } from './framing';
-import type { CaptionSettings, Clip, EditorData, Features, Job, JobOptions, HashtagSuggestion, MetaStatus, Network, Post, TrendsData, VideoPreview } from './types';
+import type { CaptionSettings, Clip, EditorData, Features, Job, JobOptions, HashtagSuggestion, MetaStatus, Network, Post, StudioOperation, StudioRequest, TrendsData, VideoPreview } from './types';
 
 export type User = { id: string; email: string; credits: number; isAdmin: boolean };
 
@@ -30,7 +30,7 @@ export const api = {
   deleteUser: (id: string) => request<{ ok: true }>(`/users/${id}`, { method: 'DELETE' }),
 
   listJobs: () => request<{ jobs: Job[] }>('/jobs'),
-  getJob: (id: string) => request<{ job: Job; clips: Clip[]; posts: Post[] }>(`/jobs/${id}`),
+  getJob: (id: string) => request<{ job: Job; clips: Clip[]; posts: Post[]; studio?: StudioRequest[] }>(`/jobs/${id}`),
   deleteJob: (id: string) => request<{ ok: true }>(`/jobs/${id}`, { method: 'DELETE' }),
   retryJob: (id: string) => post<{ ok: true }>(`/jobs/${id}/retry`, {}),
   createJob: (
@@ -87,6 +87,15 @@ export const api = {
 
   trends: (refresh = false) => request<TrendsData>(`/trends${refresh ? '?refresh=1' : ''}`),
   hashtags: (clipId: string) => request<{ hashtags: HashtagSuggestion[] }>(`/trends/hashtags?clipId=${encodeURIComponent(clipId)}`),
+
+  studio: {
+    operations: () => request<{ enabled: boolean; operations: StudioOperation[] }>('/studio/operations'),
+    create: (clipId: string, body: { operations: string[]; instructions: string }) =>
+      post<{ request: StudioRequest }>(`/clips/${clipId}/studio`, body),
+    cancel: (id: string) => request<{ ok: true }>(`/studio/${id}`, { method: 'DELETE' }),
+    retry: (id: string) => post<{ ok: true }>(`/studio/${id}/retry`, {}),
+    resultUrl: (id: string, download = false) => `/api/studio/results/${id}/file${download ? '?download=1' : ''}`,
+  },
 
   meta: {
     status: () => request<MetaStatus>('/meta/status'),

@@ -30,7 +30,30 @@ export type Job = {
   created_at: string;
 };
 
-export type Features = { auphonic: boolean; transcription: 'speaches' | 'assemblyai' | 'openai' | null; textAi?: boolean; meta?: boolean };
+export type Features = {
+  auphonic: boolean;
+  transcription: 'speaches' | 'assemblyai' | 'openai' | null;
+  textAi?: boolean;
+  meta?: boolean;
+  /** Estúdio: ponte com o Claude ligada (BRIDGE_TOKEN no servidor). */
+  studio?: boolean;
+};
+
+export type StudioOperation = { id: string; label: string; description: string };
+export type StudioStatus = 'pending' | 'working' | 'done' | 'failed' | 'cancelled';
+export type StudioResult = { id: string; label: string; mime: string; size: number; createdAt: string };
+export type StudioRequest = {
+  id: string;
+  clipId: string;
+  operations: string[];
+  instructions: string;
+  status: StudioStatus;
+  note: string | null;
+  error: string | null;
+  createdAt: string;
+  completedAt: string | null;
+  results: StudioResult[];
+};
 
 export type Clip = {
   id: string;

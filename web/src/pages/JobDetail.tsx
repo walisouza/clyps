@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import PostCaptionModal from '../components/PostCaptionModal';
 import PublishModal from '../components/PublishModal';
+import StudioList from '../components/StudioList';
+import StudioModal from '../components/StudioModal';
 import { api } from '../lib/api';
-import { STAGE_LABEL, STATUS_LABEL, formatDuration, type Clip, type Job, type Post } from '../lib/types';
+import { STAGE_LABEL, STATUS_LABEL, formatDuration, type Clip, type Job, type Post, type StudioRequest } from '../lib/types';
 
 /** Para clipes antigos, gerados antes da legenda automática. */
 const POST_STATUS: Record<Post['status'], string> = {
@@ -67,6 +69,8 @@ export default function JobDetail() {
   const [clips, setClips] = useState<Clip[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [publishing, setPublishing] = useState<Clip | null>(null);
+  const [studio, setStudio] = useState<StudioRequest[]>([]);
+  const [studioClip, setStudioClip] = useState<Clip | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [modal, setModal] = useState<{ clip: Clip; downloading: boolean } | null>(null);
@@ -87,13 +91,17 @@ export default function JobDetail() {
         setJob(data.job);
         setClips(data.clips);
         setPosts(data.posts ?? []);
+        setStudio(data.studio ?? []);
         // Também acompanha publicações em andamento ou que vencem nos próximos minutos.
         const soon = Date.now() + 3 * 60 * 1000;
         const posting = (data.posts ?? []).some(
           (p) => p.status === 'publishing' || (p.status === 'scheduled' && new Date(p.scheduledAt).getTime() < soon),
         );
         const busy = data.job.status === 'queued' || data.job.status === 'processing' || data.clips.some((c) => c.rerendering) || posting;
+        // Pedidos do Estúdio levam minutos: acompanha mais devagar.
+        const studioOpen = (data.studio ?? []).some((r) => r.status === 'pending' || r.status === 'working');
         if (busy) timer = setTimeout(tick, 3000);
+        else if (studioOpen) timer = setTimeout(tick, 15000);
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : 'Erro ao carregar.');
       }
@@ -234,7 +242,13 @@ export default function JobDetail() {
                       Publicar
                     </button>
                   )}
+                  {!c.rerendering && (
+                    <button type="button" className="chip studio-btn" onClick={() => setStudioClip(c)} title="Edição avançada com Adobe, Magnific e Canva, feita pelo Claude">
+                      ✦ Estúdio
+                    </button>
+                  )}
                 </div>
+                <StudioList requests={studio.filter((r) => r.clipId === c.id)} onChange={() => setReload((n) => n + 1)} />
                 {posts.some((p) => p.clipId === c.id && p.status !== 'cancelled') && (
                   <ul className="post-list">
                     {posts
@@ -257,6 +271,17 @@ export default function JobDetail() {
           onClose={() => setPublishing(null)}
           onDone={() => {
             setPublishing(null);
+            setReload((n) => n + 1);
+          }}
+        />
+      )}
+
+      {studioClip && (
+        <StudioModal
+          clip={studioClip}
+          onClose={() => setStudioClip(null)}
+          onDone={() => {
+            setStudioClip(null);
             setReload((n) => n + 1);
           }}
         />

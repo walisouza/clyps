@@ -79,6 +79,10 @@ O banco já tem `users.credits` e `credit_ledger`. Cada job grava o custo em `jo
 
 Cada clipe pronto tem um botão **Editar**: ajustar início e fim (com marcação pelo player), enquadrar o vídeo (zoom de 1× a 3×, arrastar para escolher o que aparece, alternar entre preencher a tela e vídeo inteiro com fundo desfocado), ligar ou desligar a legenda, trocar estilo, tamanho, posição e cor, corrigir o texto da legenda trecho a trecho e editar o título e a legenda do post. Ao salvar, o clipe é gerado de novo a partir de uma versão limpa guardada no servidor (no formato do vídeo original e com o áudio tratado, sem legenda, com 3 s de folga antes e depois), o que é bem mais rápido que o processamento completo.
 
+## Estúdio (edição avançada com o Claude)
+
+Cada clipe tem o botão **✦ Estúdio**: escolha as edições (voz de estúdio, outros formatos, correção de cor, mais nitidez, capa ou um pedido livre) e mande para o Claude. Ele faz a edição nos apps conectados à conta dele (Adobe for creativity, Magnific, Canva) e devolve os arquivos, que aparecem embaixo do clipe para baixar. Liga com `BRIDGE_TOKEN` no `.env`; o protocolo está em [docs/ESTUDIO.md](docs/ESTUDIO.md).
+
 ## Publicar no Instagram e no Facebook
 
 Cada clipe tem o botão **Publicar**: escolhe as contas (Reels do Instagram e da Página do Facebook), edita a legenda e publica na hora ou agenda. O agendamento fica no próprio Clyps, que publica no horário; a lista embaixo do clipe mostra o status, o link do post e permite cancelar ou tentar de novo.

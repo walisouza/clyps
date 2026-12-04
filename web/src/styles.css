@@ -291,3 +291,15 @@ h2 .badge { margin-left: 8px; vertical-align: middle; }
 .trend-body { padding: 14px 16px 16px; display: grid; gap: 8px; justify-items: start; }
 .trend-body h3 { margin: 0; font-size: 20px; line-height: 1.15; }
 .trend.niche { box-shadow: 4px 4px 0 var(--cut); }
+
+/* Estúdio: edição avançada feita pelo Claude nos apps conectados */
+.studio-btn { border-color: var(--cut); color: #b8340f; font-weight: 700; }
+.studio-btn:hover { background: #fff4ef; border-color: var(--cut); }
+.studio-ops { display: grid; gap: 6px; }
+.studio-op { align-items: flex-start; }
+.studio-op input { margin-top: 3px; }
+.studio-list { gap: 10px; }
+.studio-row { display: grid; gap: 6px; }
+.studio-row p { margin: 0; }
+.studio-dot { color: var(--cut); }
+.studio-row.done .studio-dot { color: #1f8a4c; }
