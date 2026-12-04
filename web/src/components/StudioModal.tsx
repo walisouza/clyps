@@ -55,7 +55,7 @@ export default function StudioModal({ clip, onClose, onDone }: { clip: Clip; onC
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal card" role="dialog" aria-modal="true" aria-labelledby="studio-title">
+      <div className="modal card pulso-theme studio-modal" role="dialog" aria-modal="true" aria-labelledby="studio-title">
         <div className="modal-head">
           <h2 id="studio-title">Estúdio · “{clip.title}”</h2>
           <button type="button" className="link" onClick={onClose} aria-label="Fechar">

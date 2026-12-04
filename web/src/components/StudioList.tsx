@@ -41,7 +41,7 @@ export default function StudioList({ requests, onChange }: { requests: StudioReq
 
   if (!requests.length) return null;
   return (
-    <ul className="post-list studio-list">
+    <ul className="post-list studio-list pulso-theme">
       {requests.map((r) => (
         <li key={r.id} className={`studio-row ${r.status}`}>
           <div className="post-row">
