@@ -20,7 +20,7 @@ import { normalizeOptions } from './types.js';
 import { deletionPage, privacyPage, termsPage } from './legal.js';
 import { getTrends, suggestHashtags } from './trends.js';
 import {
-  RESULT_TYPES, STUDIO_OPERATIONS, bridgeConfigured, bridgeList, cancelRequest, checkBridgeToken, claim, complete, createRequest, fail,
+  RESULT_TYPES, STUDIO_OPERATIONS, agentName, bridgeConfigured, bridgeList, cancelRequest, checkBridgeToken, claim, complete, createRequest, fail,
   getRequest, getResult, listForClip, listForJob, listForUser, requestJson, resultsFor, retryRequest, saveResult,
 } from './studio.js';
 import {
@@ -723,7 +723,7 @@ export function createApp() {
   api.post('/bridge/requests/:id/claim', requireBridge, (req, res) => {
     const r = bridgeRequest(req, res);
     if (!r) return;
-    if (!claim(r.id)) return void res.status(409).json({ error: `O pedido está "${r.status}", não "pending".` });
+    if (!claim(r.id, agentName(req.body?.agent))) return void res.status(409).json({ error: `O pedido está "${r.status}", não "pending".` });
     res.json({ ok: true });
   });
 
