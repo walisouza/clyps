@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import CookiesPanel from '../components/CookiesPanel';
 import LinkPreview from '../components/LinkPreview';
@@ -16,6 +16,7 @@ const DEFAULTS: JobOptions = {
   captionPosition: 'bottom',
   highlightColor: '#FFE14D',
   captionSize: 'medium',
+  captionTone: 'escuro',
   audioEnhance: 'light',
 };
 
@@ -35,6 +36,25 @@ export default function NewClip({ features }: { features?: Features }) {
   const [lastStyle, setLastStyle] = useState<Exclude<JobOptions['captionStyle'], 'none'>>('karaoke');
 
   const set = <K extends keyof JobOptions>(key: K, value: JobOptions[K]) => setOpts((o) => ({ ...o, [key]: value }));
+
+  // Começa com a legenda/template que o usuário salvou como padrão no editor.
+  useEffect(() => {
+    api
+      .captionDefaults()
+      .then(({ captions: c }) => {
+        if (!c) return;
+        setOpts((o) => ({
+          ...o,
+          captionStyle: c.enabled ? c.style : 'none',
+          captionSize: c.size,
+          captionPosition: c.position,
+          highlightColor: c.highlightColor,
+          captionTone: c.tone ?? o.captionTone,
+        }));
+        if (c.enabled) setLastStyle(c.style);
+      })
+      .catch(() => {});
+  }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -197,7 +217,23 @@ export default function NewClip({ features }: { features?: Features }) {
               { value: 'karaoke', label: 'Karaokê', hint: 'palavra destacada' },
               { value: 'bold', label: 'Impacto', hint: 'poucas palavras, grande' },
               { value: 'minimal', label: 'Discreta' },
-              { value: 'pregacao', label: 'Pregação', hint: 'edição completa: cortes nas pausas, 1,1x, cor e trilha' },
+              { value: 'pregacao', label: 'Pregação', hint: 'template: frase + palavra-chave, destaque vermelho' },
+              { value: 'impacto', label: 'Impacto', hint: 'template: palavras em escada, caixa alta, vermelho' },
+              { value: 'limpo', label: 'Limpo', hint: 'template: legenda discreta, tom azul' },
+              { value: 'jovem', label: 'Jovem', hint: 'template: caixa alta no centro, filme teal & orange' },
+              { value: 'cinema', label: 'Cinema', hint: 'template: faixa larga, palavras espalhadas (Guisolfi)' },
+            ]}
+          />
+        )}
+        {opts.captionStyle === 'pregacao' && (
+          <Segmented
+            label="Tom do template"
+            value={opts.captionTone ?? 'escuro'}
+            onChange={(v) => set('captionTone', v)}
+            options={[
+              { value: 'claro', label: 'Claro', hint: 'luz natural, testemunho' },
+              { value: 'meio', label: 'Meio-termo', hint: 'azul de adoração' },
+              { value: 'escuro', label: 'Escuro', hint: 'palco, contraste alto' },
             ]}
           />
         )}

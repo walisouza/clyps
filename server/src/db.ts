@@ -192,6 +192,8 @@ export function db(): Database.Database {
     ensureColumn(conn, 'clips', 'post_caption', 'text');
     ensureColumn(conn, 'clips', 'energy', 'integer');
     ensureColumn(conn, 'jobs', 'notice', 'text');
+    // Legenda/template padrão do usuário (JSON de CaptionSettings), salvo pelo editor.
+    ensureColumn(conn, 'users', 'caption_defaults', 'text');
     // A primeira conta criada é a do administrador (gerencia as outras contas).
     ensureColumn(conn, 'users', 'is_admin', 'integer not null default 0');
     conn.exec(`update users set is_admin = 1

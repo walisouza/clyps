@@ -24,6 +24,9 @@ export const api = {
   signup: (email: string, password: string) => post<{ user: User }>('/signup', { email, password }),
   logout: () => post<{ ok: true }>('/logout', {}),
   changePassword: (current: string, next: string) => post<{ ok: true }>('/account/password', { current, next }),
+  captionDefaults: () => request<{ captions: CaptionSettings | null }>('/account/caption-defaults'),
+  saveCaptionDefaults: (captions: CaptionSettings | null) =>
+    request<{ captions: CaptionSettings | null }>('/account/caption-defaults', { method: 'PUT', body: JSON.stringify({ captions }) }),
   listUsers: () => request<{ users: { id: string; email: string; createdAt: string; isAdmin: boolean }[] }>('/users'),
   createUser: (email: string, password: string) => post<{ id: string }>('/users', { email, password }),
   resetUserPassword: (id: string, password: string) => post<{ ok: true }>(`/users/${id}/password`, { password }),

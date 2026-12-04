@@ -180,6 +180,7 @@ async function rerender(id: string): Promise<void> {
       cleanKind: cleanKindOf(clip),
       framing: clipFraming(clip),
       out: clip.file_path,
+      title: clip.title,
     });
     db()
       .prepare('update clips set transcript = ?, rerendering = 0, render_error = null, version = version + 1 where id = ?')

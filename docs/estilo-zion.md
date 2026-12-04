@@ -87,3 +87,41 @@ O exemplo de referência é o corte "Enquanto você desiste, o inimigo insiste" 
 O estilo **Pregação** (opção de legenda em "Novo corte" e no editor do clipe) aplica este guia direto no Clyps, com ffmpeg, sem gastar tokens: pausas acima de 0,25 s viram 0,1 s, o corte fica 1,1x, cada jump cut alterna aberto/fechado (zoom 1,4x), legenda em duas camadas palavra por palavra (Archivo Bold / ExtraBold, destaque Playfair Italic vermelho a cada 4 frases), a cor desta página e a trilha pad original (`server/assets/trilha-pregacao.mp3`) com ducking. Código em `server/src/pregacao.ts`; fontes em `server/assets/fonts` (OFL).
 
 O que o template não faz (fica para o Estúdio, com o Claude): escolher a frase-gancho e montar o cartão de abertura, e corrigir palavras erradas da transcrição.
+
+### Tons e entrelinha
+
+O template tem três tons, cada um tirado de um grupo dos reels analisados (escolha em "Novo corte" e no editor):
+
+- **Escuro**: pregação no palco ("Liderar…", "Onde a sua mente…"): pretos firmes, sombras frias, vinheta forte. É o padrão.
+- **Meio-termo**: adoração e "Jesus sabe": azul-petróleo nas sombras e nos médios, contraste moderado.
+- **Claro**: testemunhos ("A gratidão transforma…"): luz natural quente, pouco contraste, quase sem vinheta e sombra do texto mais forte.
+
+A **entrelinha** (editor do clipe, de −60 a 200 px num quadro 1080×1920) afasta ou aproxima a linha pequena da palavra-chave.
+
+## 8. Outros templates (reels enviados pelo Wallie em 4/12)
+
+Todos usam o mesmo ritmo (pausas encurtadas, 1,1x, enquadramento alternado, trilha com ducking) e o mesmo **gancho automático**: o título do corte em letras grandes nos primeiros ~2,5 s, com o vídeo escurecido por trás. A legenda começa depois do gancho.
+
+| Template | Referência | Legenda | Cor |
+|---|---|---|---|
+| **Impacto** | reel "Deus ainda não terminou" (Dunamis) | uma palavra por linha, em escada, Anton caixa alta; palavra forte em vermelho #E5231B | contraste duro, cor contida, grão |
+| **Limpo** | reel azul "Nem todo silêncio…" | Archivo Bold discreta, até 4 palavras, abaixo do peito | azul frio (tom meio) |
+| **Jovem** | reel do Vox | Anton caixa alta no centro, até 6 palavras, leve brilho | filme teal & orange |
+
+A entrelinha do editor vale para todos (na Pregação afasta a frase da palavra-chave; no Impacto, as palavras da escada; no Limpo e no Jovem, desloca a legenda).
+
+### Ajustes manuais e padrão
+
+No editor do clipe, com qualquer template, dá para mexer na **vinheta** (0 a 150% da do template), no **brilho** (−30 a +30) e em quanto o vídeo **escurece atrás do gancho** (0 a 90%). O botão **★ Salvar como padrão** guarda a legenda inteira (template, tom, tamanho, posição, cor, entrelinha, vinheta, brilho e gancho) na conta (`users.caption_defaults`). O "Novo corte" já abre com esse padrão, e os próximos cortes saem com ele.
+
+## 9. Cor profissional (celular Samsung) e LUTs
+
+Baseado nas skills color-grade-ai (MIT) e color-correct que o Wallie trouxe: primeiro corrige, depois aplica o look.
+
+1. **Correção automática por clipe** (`server/src/color.ts`, ligada por padrão): mede 8 quadros do próprio corte e corrige o balanço de branco (Shades of Gray p=6, ignorando pele e pixels saturados, no máximo ±12%), o preto lavado, o realce estourado (parede branca, telão) e a exposição só quando a mediana foge de 0,3–0,6 (meia força). Tira ruído leve (`hqdn3d`) e quase não reforça a nitidez, porque o Samsung já exagera.
+2. **LUT criativo** (`server/assets/luts/*.cube`, 36³, gerados por `tools/gerar_luts.py`): Natural, Zion escuro/azul/claro, Dunamis impacto, Vox filme e Guisolfi cinema. Cada template tem o seu LUT padrão; no editor dá para trocar e ajustar a intensidade (0–100%). Os mesmos arquivos funcionam no Premiere (Lumetri > Criativo > Look) e no Resolve.
+
+## 10. Rotoscopia e template Cinema (Guisolfi)
+
+- **Palavras atrás da pessoa**: opção no editor. O Clyps gera a máscara da pessoa quadro a quadro com o MediaPipe Selfie Segmenter (`server/assets/segmask.py`, modelo baixado no Docker) e desenha as palavras grandes entre o fundo e a pessoa. Deixa o render cerca de 2x mais lento. Sem o modelo, o texto vai na frente.
+- **Cinema** (reels do @chamadegui): faixa larga 16:9 no meio do quadro vertical com barras pretas, palavras espalhadas pela largura em Archivo ExtraBold, uma frase forte em vermelho a cada 3, LUT Guisolfi (práticos laranja, sombras verde-azuladas, realce contido).

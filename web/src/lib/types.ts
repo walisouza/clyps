@@ -7,10 +7,11 @@ export type JobOptions = {
   clipLength: 'short' | 'medium' | 'long';
   aspect: '9:16' | '1:1' | '4:5' | 'original';
   layout: 'fill' | 'blur';
-  captionStyle: 'karaoke' | 'bold' | 'minimal' | 'pregacao' | 'none';
+  captionStyle: 'karaoke' | 'bold' | 'minimal' | 'pregacao' | 'impacto' | 'limpo' | 'jovem' | 'cinema' | 'none';
   captionPosition: 'bottom' | 'center' | 'top';
   highlightColor: string;
   captionSize: 'small' | 'medium' | 'large';
+  captionTone?: 'escuro' | 'meio' | 'claro';
   audioEnhance: 'off' | 'light' | 'strong' | 'auphonic';
   context?: string;
 };
@@ -75,10 +76,22 @@ export type Clip = {
 
 export type CaptionSettings = {
   enabled: boolean;
-  style: 'karaoke' | 'bold' | 'minimal' | 'pregacao';
+  style: 'karaoke' | 'bold' | 'minimal' | 'pregacao' | 'impacto' | 'limpo' | 'jovem' | 'cinema';
   position: 'bottom' | 'center' | 'top';
   highlightColor: string;
   size: 'small' | 'medium' | 'large';
+  /** Só no template Pregação. */
+  tone?: 'escuro' | 'meio' | 'claro';
+  lineGap?: number;
+  /** Templates: vinheta (0–150%), brilho (−30 a 30) e escurecimento do gancho (0–90%). */
+  vignette?: number;
+  brightness?: number;
+  hookDim?: number;
+  /** Templates: LUT ('auto', 'none' ou o nome do LUT), intensidade, correção automática e texto atrás da pessoa. */
+  lut?: string;
+  lutStrength?: number;
+  autoColor?: boolean;
+  behind?: boolean;
 };
 
 export type Word = { word: string; start: number; end: number };

@@ -31,6 +31,7 @@ export default function ClipEditor() {
   const [start, setStart] = useState(0);
   const [end, setEnd] = useState(0);
   const [captions, setCaptions] = useState<CaptionSettings | null>(null);
+  const [defaultsMsg, setDefaultsMsg] = useState<string | null>(null);
   const [texts, setTexts] = useState<string[]>([]);
   const [title, setTitle] = useState('');
   const [post, setPost] = useState('');
@@ -397,8 +398,77 @@ export default function ClipEditor() {
                     { value: 'bold', label: 'Impacto' },
                     { value: 'minimal', label: 'Discreta' },
                     { value: 'pregacao', label: 'Pregação' },
+                    { value: 'impacto', label: 'Impacto (template)' },
+                    { value: 'limpo', label: 'Limpo (template)' },
+                    { value: 'jovem', label: 'Jovem (template)' },
+                    { value: 'cinema', label: 'Cinema (template)' },
                   ]}
                 />
+                {['pregacao', 'impacto', 'limpo', 'jovem', 'cinema'].includes(captions.style) && (
+                  <>
+                    {captions.style === 'pregacao' && <Segmented
+                      label="Tom do template"
+                      value={captions.tone ?? 'escuro'}
+                      onChange={(v) => setCap('tone', v)}
+                      options={[
+                        { value: 'claro', label: 'Claro' },
+                        { value: 'meio', label: 'Meio-termo' },
+                        { value: 'escuro', label: 'Escuro' },
+                      ]}
+                    />}
+                    <label className="field">
+                      Entrelinha (espaço entre as linhas da legenda): {captions.lineGap ?? 0} px
+                      <input
+                        type="range"
+                        min={-60}
+                        max={200}
+                        step={5}
+                        value={captions.lineGap ?? 0}
+                        onChange={(e) => setCap('lineGap', Number(e.target.value))}
+                      />
+                    </label>
+                    <label className="field">
+                      LUT (look de cor)
+                      <select value={captions.lut ?? 'auto'} onChange={(e) => setCap('lut', e.target.value)}>
+                        <option value="auto">Automático (o do template)</option>
+                        <option value="natural">Natural (só corrige o celular)</option>
+                        <option value="zion_escuro">Zion · palco escuro</option>
+                        <option value="zion_azul">Zion · azul de adoração</option>
+                        <option value="zion_claro">Zion · testemunho claro</option>
+                        <option value="dunamis_impacto">Dunamis · impacto</option>
+                        <option value="vox_filme">Vox · filme teal &amp; orange</option>
+                        <option value="guisolfi_cinema">Guisolfi · cinema</option>
+                        <option value="none">Sem LUT</option>
+                      </select>
+                    </label>
+                    {(captions.lut ?? 'auto') !== 'none' && (
+                      <label className="field">
+                        Intensidade do LUT: {captions.lutStrength ?? 100}%
+                        <input type="range" min={0} max={100} step={5} value={captions.lutStrength ?? 100} onChange={(e) => setCap('lutStrength', Number(e.target.value))} />
+                      </label>
+                    )}
+                    <label className="field checkbox">
+                      <input type="checkbox" checked={captions.autoColor ?? true} onChange={(e) => setCap('autoColor', e.target.checked)} />
+                      Correção automática do celular (branco, exposição, ruído)
+                    </label>
+                    <label className="field checkbox">
+                      <input type="checkbox" checked={captions.behind ?? false} onChange={(e) => setCap('behind', e.target.checked)} />
+                      Palavras grandes atrás da pessoa (rotoscopia, deixa o render mais lento)
+                    </label>
+                    <label className="field">
+                      Vinheta (bordas escuras): {captions.vignette ?? 100}%
+                      <input type="range" min={0} max={150} step={5} value={captions.vignette ?? 100} onChange={(e) => setCap('vignette', Number(e.target.value))} />
+                    </label>
+                    <label className="field">
+                      Brilho: {(captions.brightness ?? 0) > 0 ? '+' : ''}{captions.brightness ?? 0}
+                      <input type="range" min={-30} max={30} step={1} value={captions.brightness ?? 0} onChange={(e) => setCap('brightness', Number(e.target.value))} />
+                    </label>
+                    <label className="field">
+                      Escurecer atrás do gancho: {captions.hookDim ?? 60}%
+                      <input type="range" min={0} max={90} step={5} value={captions.hookDim ?? 60} onChange={(e) => setCap('hookDim', Number(e.target.value))} />
+                    </label>
+                  </>
+                )}
                 <Segmented
                   label="Tamanho"
                   value={captions.size}
@@ -426,6 +496,25 @@ export default function ClipEditor() {
                       <input type="color" value={captions.highlightColor} onChange={(e) => setCap('highlightColor', e.target.value)} />
                     </label>
                   )}
+                </div>
+                <div className="row">
+                  <button
+                    type="button"
+                    className="chip"
+                    disabled={defaultsMsg === 'Salvando…'}
+                    onClick={async () => {
+                      setDefaultsMsg('Salvando…');
+                      try {
+                        await api.saveCaptionDefaults(captions);
+                        setDefaultsMsg('Salvo: os próximos cortes saem com esta legenda.');
+                      } catch (e) {
+                        setDefaultsMsg(e instanceof Error ? e.message : 'Não deu para salvar.');
+                      }
+                    }}
+                  >
+                    ★ Salvar como padrão
+                  </button>
+                  {defaultsMsg && <span className="muted small">{defaultsMsg}</span>}
                 </div>
               </>
             )}
