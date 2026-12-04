@@ -87,7 +87,7 @@ create table if not exists posts (
 create index if not exists posts_due_idx on posts (status, scheduled_at);
 create index if not exists posts_clip_idx on posts (clip_id);
 
--- Estúdio: pedidos de edição avançada feitos pelo Claude nos apps conectados (Adobe, Magnific…).
+-- Estúdio: pedidos de edição avançada feitos pelo Claude nos apps conectados (Adobe, Canva…).
 create table if not exists studio_requests (
   id text primary key,
   user_id text not null references users (id) on delete cascade,

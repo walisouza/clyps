@@ -700,7 +700,7 @@ export function createApp() {
       },
       /** Arquivo do clipe, com o mesmo token da ponte. ?variant=clean = sem legenda e com folga. */
       sourceUrl: `${base}/api/bridge/requests/${r.id}/source`,
-      /** Link público assinado (24 h), para ferramentas que baixam o vídeo por URL (Adobe, Magnific). */
+      /** Link público assinado (24 h), para ferramentas que baixam o vídeo por URL (Adobe). */
       publicSourceUrl: `${base}${publicClipPath(r.clip.id)}`,
     };
   };

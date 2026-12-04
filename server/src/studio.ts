@@ -12,7 +12,7 @@ import { clipsDir } from './pipeline.js';
 /**
  * Estúdio: a ponte entre o Clyps e o Claude.
  *
- * O Clyps não fala direto com a Adobe, a Magnific ou o Canva: quem tem esses conectores é o Claude.
+ * O Clyps não fala direto com a Adobe ou o Canva: quem tem esses conectores é o Claude.
  * Então o Clyps guarda um pedido de edição (clipe + operações + instruções), o Claude busca os
  * pedidos pela API da ponte (com o BRIDGE_TOKEN), baixa o clipe, faz a edição nos apps conectados e
  * devolve os arquivos prontos, que aparecem embaixo do clipe para baixar.
@@ -26,7 +26,16 @@ export type StudioOperation = {
   hint: string;
 };
 
+/** Estilo padrão de edição dos cortes; o Claude segue este guia em todo pedido, salvo instrução contrária. */
+export const STUDIO_STYLE_GUIDE = 'docs/estilo-zion.md';
+
 export const STUDIO_OPERATIONS: StudioOperation[] = [
+  {
+    id: 'estilo',
+    label: 'Edição completa',
+    description: 'Gancho, cortes, legendas, cor e trilha no estilo de pregação de referência.',
+    hint: 'Seguir docs/estilo-zion.md inteiro: gancho em cartão de 3 s, troca de enquadramento a cada 2–5 s, legenda em duas camadas (Sora + destaque Playfair Italic), cor da receita ffmpeg, trilha pad original com ducking, voz em -14 LUFS. Apps: ffmpeg e Adobe for creativity (sem Magnific).',
+  },
   {
     id: 'voz',
     label: 'Voz de estúdio',
@@ -43,13 +52,13 @@ export const STUDIO_OPERATIONS: StudioOperation[] = [
     id: 'cor',
     label: 'Correção de cor',
     description: 'Ajuste de cor e luz com cara de cinema.',
-    hint: 'Magnific video_color_grade (ou video_hdr se a imagem estiver escura).',
+    hint: 'ffmpeg com a receita de cor de docs/estilo-zion.md (pretos firmes, sombras frias, pele quente, vinheta). Sem Magnific.',
   },
   {
     id: 'nitidez',
     label: 'Mais nitidez',
     description: 'Aumenta a resolução e a definição do vídeo.',
-    hint: 'Magnific video_upscale.',
+    hint: 'ffmpeg: scale para 1080x1920 com flags=lanczos + unsharp=5:5:0.7. Sem Magnific.',
   },
   {
     id: 'capa',
@@ -61,7 +70,7 @@ export const STUDIO_OPERATIONS: StudioOperation[] = [
     id: 'livre',
     label: 'Pedido livre',
     description: 'Descreva o que quer; o Claude escolhe os apps.',
-    hint: 'Ler as instruções e escolher entre Adobe for creativity, Magnific, Canva e HyperFrames.',
+    hint: 'Ler as instruções; o estilo padrão é docs/estilo-zion.md. Apps: Adobe for creativity, Canva, HyperFrames e ffmpeg (sem Magnific).',
   },
 ];
 

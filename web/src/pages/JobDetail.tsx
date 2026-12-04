@@ -243,7 +243,7 @@ export default function JobDetail() {
                     </button>
                   )}
                   {!c.rerendering && (
-                    <button type="button" className="chip studio-btn" onClick={() => setStudioClip(c)} title="Edição avançada com Adobe, Magnific e Canva, feita pelo Claude">
+                    <button type="button" className="chip studio-btn" onClick={() => setStudioClip(c)} title="Edição avançada feita pelo Claude (Adobe e ffmpeg)">
                       ✦ Estúdio
                     </button>
                   )}
