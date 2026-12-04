@@ -391,3 +391,5 @@ h2 .badge { margin-left: 8px; vertical-align: middle; }
   .auth-kicker, .auth-story > p, .auth-story > small { display: none; }
   .auth-story h1 { font-size: 36px; letter-spacing: -2px; margin: 18px 0 4px; }
 }
+.field.checkbox { display: flex; align-items: center; gap: 8px; flex-direction: row; }
+.field.checkbox input { width: auto; }

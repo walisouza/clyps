@@ -113,3 +113,15 @@ A entrelinha do editor vale para todos (na Pregação afasta a frase da palavra-
 ### Ajustes manuais e padrão
 
 No editor do clipe, com qualquer template, dá para mexer na **vinheta** (0 a 150% da do template), no **brilho** (−30 a +30) e em quanto o vídeo **escurece atrás do gancho** (0 a 90%). O botão **★ Salvar como padrão** guarda a legenda inteira (template, tom, tamanho, posição, cor, entrelinha, vinheta, brilho e gancho) na conta (`users.caption_defaults`). O "Novo corte" já abre com esse padrão, e os próximos cortes saem com ele.
+
+## 9. Cor profissional (celular Samsung) e LUTs
+
+Baseado nas skills color-grade-ai (MIT) e color-correct que o Wallie trouxe: primeiro corrige, depois aplica o look.
+
+1. **Correção automática por clipe** (`server/src/color.ts`, ligada por padrão): mede 8 quadros do próprio corte e corrige o balanço de branco (Shades of Gray p=6, ignorando pele e pixels saturados, no máximo ±12%), o preto lavado, o realce estourado (parede branca, telão) e a exposição só quando a mediana foge de 0,3–0,6 (meia força). Tira ruído leve (`hqdn3d`) e quase não reforça a nitidez, porque o Samsung já exagera.
+2. **LUT criativo** (`server/assets/luts/*.cube`, 36³, gerados por `tools/gerar_luts.py`): Natural, Zion escuro/azul/claro, Dunamis impacto, Vox filme e Guisolfi cinema. Cada template tem o seu LUT padrão; no editor dá para trocar e ajustar a intensidade (0–100%). Os mesmos arquivos funcionam no Premiere (Lumetri > Criativo > Look) e no Resolve.
+
+## 10. Rotoscopia e template Cinema (Guisolfi)
+
+- **Palavras atrás da pessoa**: opção no editor. O Clyps gera a máscara da pessoa quadro a quadro com o MediaPipe Selfie Segmenter (`server/assets/segmask.py`, modelo baixado no Docker) e desenha as palavras grandes entre o fundo e a pessoa. Deixa o render cerca de 2x mais lento. Sem o modelo, o texto vai na frente.
+- **Cinema** (reels do @chamadegui): faixa larga 16:9 no meio do quadro vertical com barras pretas, palavras espalhadas pela largura em Archivo ExtraBold, uma frase forte em vermelho a cada 3, LUT Guisolfi (práticos laranja, sombras verde-azuladas, realce contido).

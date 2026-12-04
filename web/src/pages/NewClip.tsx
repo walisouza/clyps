@@ -221,6 +221,7 @@ export default function NewClip({ features }: { features?: Features }) {
               { value: 'impacto', label: 'Impacto', hint: 'template: palavras em escada, caixa alta, vermelho' },
               { value: 'limpo', label: 'Limpo', hint: 'template: legenda discreta, tom azul' },
               { value: 'jovem', label: 'Jovem', hint: 'template: caixa alta no centro, filme teal & orange' },
+              { value: 'cinema', label: 'Cinema', hint: 'template: faixa larga, palavras espalhadas (Guisolfi)' },
             ]}
           />
         )}

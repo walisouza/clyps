@@ -106,6 +106,10 @@ export async function finalizeFromClean(input: {
         vignette: input.captions.vignette,
         brightness: input.captions.brightness,
         hookDim: input.captions.hookDim,
+        lut: input.captions.lut,
+        lutStrength: input.captions.lutStrength,
+        autoColor: input.captions.autoColor,
+        behind: input.captions.behind,
         title: input.title,
         writeAss: (p, c) => writeFile(p, c),
       });
