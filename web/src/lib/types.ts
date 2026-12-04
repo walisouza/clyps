@@ -7,7 +7,7 @@ export type JobOptions = {
   clipLength: 'short' | 'medium' | 'long';
   aspect: '9:16' | '1:1' | '4:5' | 'original';
   layout: 'fill' | 'blur';
-  captionStyle: 'karaoke' | 'bold' | 'minimal' | 'pregacao' | 'none';
+  captionStyle: 'karaoke' | 'bold' | 'minimal' | 'pregacao' | 'impacto' | 'limpo' | 'jovem' | 'none';
   captionPosition: 'bottom' | 'center' | 'top';
   highlightColor: string;
   captionSize: 'small' | 'medium' | 'large';
@@ -76,7 +76,7 @@ export type Clip = {
 
 export type CaptionSettings = {
   enabled: boolean;
-  style: 'karaoke' | 'bold' | 'minimal' | 'pregacao';
+  style: 'karaoke' | 'bold' | 'minimal' | 'pregacao' | 'impacto' | 'limpo' | 'jovem';
   position: 'bottom' | 'center' | 'top';
   highlightColor: string;
   size: 'small' | 'medium' | 'large';

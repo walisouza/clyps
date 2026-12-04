@@ -4,6 +4,7 @@ import path from 'node:path';
 import { db, type ClipRow } from './db.js';
 import { clipCaptions, clipFraming, clipWords, cleanKindOf, isEditable } from './editor.js';
 import { clipsDir } from './pipeline.js';
+import { isTemplate } from './pregacao.js';
 import { finalizeFromClean } from './render.js';
 import { fail, type StudioRequestRow } from './studio.js';
 import type { Aspect } from './types.js';
@@ -64,7 +65,11 @@ async function processOne(id: string): Promise<void> {
       words: clipWords(clip),
       start: clip.start_ms / 1000,
       end: clip.end_ms / 1000,
-      captions: { ...clipCaptions(clip), enabled: true, style: 'pregacao' },
+      captions: (() => {
+        const c = clipCaptions(clip);
+        return { ...c, enabled: true, style: isTemplate(c.style) ? c.style : ('pregacao' as const) };
+      })(),
+      title: clip.title,
       aspect: clip.aspect as Aspect,
       cleanKind: cleanKindOf(clip),
       framing: clipFraming(clip),

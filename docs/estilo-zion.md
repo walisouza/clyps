@@ -97,3 +97,15 @@ O template tem três tons, cada um tirado de um grupo dos reels analisados (esco
 - **Claro**: testemunhos ("A gratidão transforma…"): luz natural quente, pouco contraste, quase sem vinheta e sombra do texto mais forte.
 
 A **entrelinha** (editor do clipe, de −60 a 200 px num quadro 1080×1920) afasta ou aproxima a linha pequena da palavra-chave.
+
+## 8. Outros templates (reels enviados pelo Wallie em 4/12)
+
+Todos usam o mesmo ritmo (pausas encurtadas, 1,1x, enquadramento alternado, trilha com ducking) e o mesmo **gancho automático**: o título do corte em letras grandes nos primeiros ~2,5 s, com o vídeo escurecido por trás. A legenda começa depois do gancho.
+
+| Template | Referência | Legenda | Cor |
+|---|---|---|---|
+| **Impacto** | reel "Deus ainda não terminou" (Dunamis) | uma palavra por linha, em escada, Anton caixa alta; palavra forte em vermelho #E5231B | contraste duro, cor contida, grão |
+| **Limpo** | reel azul "Nem todo silêncio…" | Archivo Bold discreta, até 4 palavras, abaixo do peito | azul frio (tom meio) |
+| **Jovem** | reel do Vox | Anton caixa alta no centro, até 6 palavras, leve brilho | filme teal & orange |
+
+A entrelinha do editor vale para todos (na Pregação afasta a frase da palavra-chave; no Impacto, as palavras da escada; no Limpo e no Jovem, desloca a legenda).

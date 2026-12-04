@@ -2,7 +2,7 @@ import { rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { clipAudioFilter, passthroughAudioFilter } from './audio.js';
 import { buildAss } from './captions.js';
-import { burnPregacao } from './pregacao.js';
+import { burnPregacao, isTemplate } from './pregacao.js';
 import { config } from './config.js';
 import { framingFilter, targetSize, type CleanKind, type Framing } from './framing.js';
 import { audioChannels, burnFromClean, outputSize, probe, renderClip, type Probe } from './media.js';
@@ -72,6 +72,8 @@ export async function finalizeFromClean(input: {
   cleanKind: CleanKind;
   framing: Framing;
   out: string;
+  /** Título do corte: vira o gancho de abertura nos templates. */
+  title?: string;
 }): Promise<{ transcript: string }> {
   const clipWords = wordsIn(input.words, input.start, input.end);
   const tmp = `${input.out}.tmp.mp4`;
@@ -85,7 +87,7 @@ export async function finalizeFromClean(input: {
   const framing = input.cleanKind === 'framed' ? { ...input.framing, layout: 'fill' as const } : input.framing;
 
   // Template "Pregação": cortes nas pausas, 1,1x, legenda em duas camadas, cor e trilha (tudo com ffmpeg).
-  if (input.captions.enabled && input.captions.style === 'pregacao' && clipWords.length) {
+  if (input.captions.enabled && isTemplate(input.captions.style) && clipWords.length) {
     try {
       await burnPregacao({
         clean: input.clean,
@@ -100,6 +102,8 @@ export async function finalizeFromClean(input: {
         scale: CAPTION_SCALE[input.captions.size],
         lineGap: input.captions.lineGap,
         tone: input.captions.tone,
+        template: input.captions.style,
+        title: input.title,
         writeAss: (p, c) => writeFile(p, c),
       });
       await rename(tmp, input.out);

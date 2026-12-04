@@ -397,11 +397,14 @@ export default function ClipEditor() {
                     { value: 'bold', label: 'Impacto' },
                     { value: 'minimal', label: 'Discreta' },
                     { value: 'pregacao', label: 'Pregação' },
+                    { value: 'impacto', label: 'Impacto (template)' },
+                    { value: 'limpo', label: 'Limpo (template)' },
+                    { value: 'jovem', label: 'Jovem (template)' },
                   ]}
                 />
-                {captions.style === 'pregacao' && (
+                {['pregacao', 'impacto', 'limpo', 'jovem'].includes(captions.style) && (
                   <>
-                    <Segmented
+                    {captions.style === 'pregacao' && <Segmented
                       label="Tom do template"
                       value={captions.tone ?? 'escuro'}
                       onChange={(v) => setCap('tone', v)}
@@ -410,9 +413,9 @@ export default function ClipEditor() {
                         { value: 'meio', label: 'Meio-termo' },
                         { value: 'escuro', label: 'Escuro' },
                       ]}
-                    />
+                    />}
                     <label className="field">
-                      Entrelinha (espaço entre a frase e a palavra-chave): {captions.lineGap ?? 0} px
+                      Entrelinha (espaço entre as linhas da legenda): {captions.lineGap ?? 0} px
                       <input
                         type="range"
                         min={-60}

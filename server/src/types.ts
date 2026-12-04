@@ -3,7 +3,7 @@ export type Word = { word: string; start: number; end: number };
 export type Aspect = '9:16' | '1:1' | '4:5' | 'original';
 export type Layout = 'fill' | 'blur';
 /** `pregacao`: template completo do estilo de referência (docs/estilo-zion.md), não só a legenda. */
-export type CaptionStyle = 'karaoke' | 'bold' | 'minimal' | 'pregacao' | 'none';
+export type CaptionStyle = 'karaoke' | 'bold' | 'minimal' | 'pregacao' | 'impacto' | 'limpo' | 'jovem' | 'none';
 export type CaptionPosition = 'bottom' | 'center' | 'top';
 export type ClipLength = 'short' | 'medium' | 'long';
 export type CaptionSize = 'small' | 'medium' | 'large';
@@ -59,7 +59,7 @@ export function normalizeOptions(raw: unknown): JobOptions {
     clipLength: pick(o.clipLength, ['short', 'medium', 'long'] as const, 'medium'),
     aspect: pick(o.aspect, ['9:16', '1:1', '4:5', 'original'] as const, '9:16'),
     layout: pick(o.layout, ['fill', 'blur'] as const, 'fill'),
-    captionStyle: pick(o.captionStyle, ['karaoke', 'bold', 'minimal', 'pregacao', 'none'] as const, 'karaoke'),
+    captionStyle: pick(o.captionStyle, ['karaoke', 'bold', 'minimal', 'pregacao', 'impacto', 'limpo', 'jovem', 'none'] as const, 'karaoke'),
     captionPosition: pick(o.captionPosition, ['bottom', 'center', 'top'] as const, 'bottom'),
     highlightColor: /^#[0-9a-fA-F]{6}$/.test(String(o.highlightColor)) ? String(o.highlightColor) : '#FFE14D',
     captionSize: pick(o.captionSize, ['small', 'medium', 'large'] as const, 'medium'),
@@ -85,7 +85,7 @@ export function normalizeCaptions(raw: unknown, fallback?: CaptionSettings): Cap
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const base: CaptionSettings = fallback ?? { enabled: true, style: 'karaoke', position: 'bottom', highlightColor: '#FFE14D', size: 'medium', tone: 'escuro', lineGap: 0 };
   const sizes = ['small', 'medium', 'large'] as const;
-  const styles = ['karaoke', 'bold', 'minimal', 'pregacao'] as const;
+  const styles = ['karaoke', 'bold', 'minimal', 'pregacao', 'impacto', 'limpo', 'jovem'] as const;
   const positions = ['bottom', 'center', 'top'] as const;
   return {
     enabled: typeof o.enabled === 'boolean' ? o.enabled : base.enabled,

@@ -55,7 +55,7 @@ export function groupWords(words: Word[], maxWords: number): Word[][] {
 }
 
 export function buildAss(input: CaptionInput): string {
-  const preset = input.style === 'pregacao' ? PRESETS.bold : PRESETS[input.style];
+  const preset = input.style in PRESETS ? PRESETS[input.style as keyof typeof PRESETS] : PRESETS.bold;
   const base = Math.min(input.width, input.height * 0.75);
   const fontSize = Math.round(base * preset.sizeRatio * 1.6 * Math.min(2, Math.max(0.5, input.scale ?? 1)));
   const outline = Math.max(2, Math.round(fontSize * preset.outline));

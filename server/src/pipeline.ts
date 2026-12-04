@@ -255,7 +255,7 @@ export async function processJob(job: JobRow): Promise<void> {
       const rangeWords = words.filter((w) => w.start >= range.start - 0.05 && w.end <= range.end + 0.05);
       const { transcript } = await finalizeFromClean({
         clean, cleanStart: range.start, words: rangeWords, start: s.start, end: s.end, captions,
-        aspect: opts.aspect, cleanKind: 'source', framing, out: file,
+        aspect: opts.aspect, cleanKind: 'source', framing, out: file, title: s.title,
       });
       insert.run(
         randomUUID(), job.id, job.user_id, i, s.title, s.reason, s.score,
