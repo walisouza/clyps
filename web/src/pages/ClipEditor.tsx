@@ -31,6 +31,7 @@ export default function ClipEditor() {
   const [start, setStart] = useState(0);
   const [end, setEnd] = useState(0);
   const [captions, setCaptions] = useState<CaptionSettings | null>(null);
+  const [defaultsMsg, setDefaultsMsg] = useState<string | null>(null);
   const [texts, setTexts] = useState<string[]>([]);
   const [title, setTitle] = useState('');
   const [post, setPost] = useState('');
@@ -425,6 +426,18 @@ export default function ClipEditor() {
                         onChange={(e) => setCap('lineGap', Number(e.target.value))}
                       />
                     </label>
+                    <label className="field">
+                      Vinheta (bordas escuras): {captions.vignette ?? 100}%
+                      <input type="range" min={0} max={150} step={5} value={captions.vignette ?? 100} onChange={(e) => setCap('vignette', Number(e.target.value))} />
+                    </label>
+                    <label className="field">
+                      Brilho: {(captions.brightness ?? 0) > 0 ? '+' : ''}{captions.brightness ?? 0}
+                      <input type="range" min={-30} max={30} step={1} value={captions.brightness ?? 0} onChange={(e) => setCap('brightness', Number(e.target.value))} />
+                    </label>
+                    <label className="field">
+                      Escurecer atrás do gancho: {captions.hookDim ?? 60}%
+                      <input type="range" min={0} max={90} step={5} value={captions.hookDim ?? 60} onChange={(e) => setCap('hookDim', Number(e.target.value))} />
+                    </label>
                   </>
                 )}
                 <Segmented
@@ -454,6 +467,25 @@ export default function ClipEditor() {
                       <input type="color" value={captions.highlightColor} onChange={(e) => setCap('highlightColor', e.target.value)} />
                     </label>
                   )}
+                </div>
+                <div className="row">
+                  <button
+                    type="button"
+                    className="chip"
+                    disabled={defaultsMsg === 'Salvando…'}
+                    onClick={async () => {
+                      setDefaultsMsg('Salvando…');
+                      try {
+                        await api.saveCaptionDefaults(captions);
+                        setDefaultsMsg('Salvo: os próximos cortes saem com esta legenda.');
+                      } catch (e) {
+                        setDefaultsMsg(e instanceof Error ? e.message : 'Não deu para salvar.');
+                      }
+                    }}
+                  >
+                    ★ Salvar como padrão
+                  </button>
+                  {defaultsMsg && <span className="muted small">{defaultsMsg}</span>}
                 </div>
               </>
             )}

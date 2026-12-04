@@ -344,6 +344,10 @@ export async function burnPregacao(input: {
   template?: TemplateId;
   /** Título do corte, usado como gancho na abertura. */
   title?: string;
+  /** Ajustes do usuário: vinheta (0 a 150%), brilho (-30 a 30) e escurecimento do gancho (0 a 90%). */
+  vignette?: number;
+  brightness?: number;
+  hookDim?: number;
   writeAss: (path: string, content: string) => Promise<void>;
 }): Promise<void> {
   const cuts = planCuts(input.words, input.durationSec);
@@ -356,6 +360,12 @@ export async function burnPregacao(input: {
     input.assPath,
     buildPregacaoAss(outWords, input.width, input.height, { template, scale: input.scale, lineGap: input.lineGap, tone: input.tone, hook }),
   );
+  // Ajustes do usuário em cima da cor do template.
+  const vigPct = (input.vignette ?? 100) / 100;
+  const baseAngle = Math.PI / Number(look.vignette.split('PI/')[1] ?? 4);
+  const vig = vigPct < 0.05 ? '' : `vignette=angle=${Math.min(1.5, baseAngle * vigPct).toFixed(3)},`;
+  const bright = input.brightness ? `eq=brightness=${(input.brightness / 250).toFixed(3)},` : '';
+  const dim = Math.min(0.9, Math.max(0, (input.hookDim ?? 60) / 100));
   const n = cuts.length;
   const { width: W, height: H } = input;
   const pw = Math.round(W / PUNCH / 2) * 2;
@@ -372,7 +382,7 @@ export async function burnPregacao(input: {
     f.push(`[t${i}]atrim=${c.start.toFixed(3)}:${c.end.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.015,afade=t=out:st=${Math.max(0, d - 0.02).toFixed(3)}:d=0.02[u${i}]`);
   });
   f.push(
-    `${cuts.map((_, i) => `[v${i}]`).join('')}concat=n=${n}:v=1:a=0,setpts=PTS/${PREGACAO_SPEED},fps=30,${look.grade},unsharp=5:5:0.5,${look.vignette},${hook ? `drawbox=c=black@0.6:t=fill:enable='lt(t,${hook.end.toFixed(2)})',` : ''}${look.grain ? `noise=alls=${look.grain}:allf=t,` : ''}format=yuv420p,` +
+    `${cuts.map((_, i) => `[v${i}]`).join('')}concat=n=${n}:v=1:a=0,setpts=PTS/${PREGACAO_SPEED},fps=30,${look.grade},${bright}unsharp=5:5:0.5,${vig}${hook && dim > 0 ? `drawbox=c=black@${dim.toFixed(2)}:t=fill:enable='lt(t,${hook.end.toFixed(2)})',` : ''}${look.grain ? `noise=alls=${look.grain}:allf=t,` : ''}format=yuv420p,` +
       `ass='${escapeFilterPath(input.assPath)}':fontsdir='${escapeFilterPath(FONTS_DIR)}'[v]`,
   );
   f.push(

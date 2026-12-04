@@ -16,7 +16,7 @@ import { ytInfo, type VideoInfo } from './media.js';
 import { clipsDir } from './pipeline.js';
 import { editorData, isEditable, saveEdit } from './editor.js';
 import { UserError } from './errors.js';
-import { normalizeOptions } from './types.js';
+import { normalizeOptions, normalizeCaptions } from './types.js';
 import { deletionPage, privacyPage, termsPage } from './legal.js';
 import { getTrends, suggestHashtags } from './trends.js';
 import {
@@ -208,6 +208,18 @@ export function createApp() {
     destroySession(readCookie(req, SESSION_COOKIE));
     res.clearCookie(SESSION_COOKIE, { path: '/' });
     res.json({ ok: true });
+  });
+
+  // ── Legenda/template padrão (salvo pelo editor; vale para os próximos cortes) ──
+  api.get('/account/caption-defaults', requireAuth, (req, res) => {
+    const row = db().prepare('select caption_defaults from users where id = ?').get((req as AuthedRequest).user.id) as { caption_defaults: string | null } | undefined;
+    res.json({ captions: row?.caption_defaults ? normalizeCaptions(JSON.parse(row.caption_defaults)) : null });
+  });
+
+  api.put('/account/caption-defaults', requireAuth, (req, res) => {
+    const captions = req.body?.captions === null ? null : normalizeCaptions(req.body?.captions);
+    db().prepare('update users set caption_defaults = ? where id = ?').run(captions ? JSON.stringify(captions) : null, (req as AuthedRequest).user.id);
+    res.json({ captions });
   });
 
   // ── Conta ──

@@ -17,7 +17,7 @@ import { cleanFileName, cleanRange, clipFileName, finalizeFromClean, renderClean
 import { heuristicSelect } from './heuristic.js';
 import { mockSelect, selectClips } from './select.js';
 import { ensureSpeachesReady, mockTranscribe, transcribe, transcribeAssemblyAI } from './transcribe.js';
-import { captionsFromOptions, normalizeOptions, type Selection } from './types.js';
+import { captionsFromOptions, normalizeCaptions, normalizeOptions, type Selection } from './types.js';
 
 const STAGE_NAMES: Record<string, string> = {
   starting: 'início',
@@ -243,7 +243,15 @@ export async function processJob(job: JobRow): Promise<void> {
                           clean_kind, framing_json)
        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'source', ?)`,
     );
-    const captions = captionsFromOptions(opts);
+    // Padrão salvo pelo usuário no editor (tom, entrelinha, vinheta, brilho, cor) por cima das opções do corte.
+    const saved = db().prepare('select caption_defaults from users where id = ?').get(job.user_id) as { caption_defaults: string | null } | undefined;
+    const fromOpts = captionsFromOptions(opts);
+    const captions = saved?.caption_defaults
+      ? normalizeCaptions(
+          { ...JSON.parse(saved.caption_defaults), enabled: fromOpts.enabled, style: fromOpts.style, size: fromOpts.size, position: fromOpts.position },
+          fromOpts,
+        )
+      : fromOpts;
     const framing = defaultFraming(opts.aspect, opts.layout);
     for (let i = 0; i < selections.length; i++) {
       const s = selections[i];

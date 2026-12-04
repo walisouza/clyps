@@ -83,6 +83,10 @@ export type CaptionSettings = {
   /** Só no template Pregação. */
   tone?: 'escuro' | 'meio' | 'claro';
   lineGap?: number;
+  /** Templates: vinheta (0–150%), brilho (−30 a 30) e escurecimento do gancho (0–90%). */
+  vignette?: number;
+  brightness?: number;
+  hookDim?: number;
 };
 
 export type Word = { word: string; start: number; end: number };

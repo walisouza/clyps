@@ -109,3 +109,7 @@ Todos usam o mesmo ritmo (pausas encurtadas, 1,1x, enquadramento alternado, tril
 | **Jovem** | reel do Vox | Anton caixa alta no centro, até 6 palavras, leve brilho | filme teal & orange |
 
 A entrelinha do editor vale para todos (na Pregação afasta a frase da palavra-chave; no Impacto, as palavras da escada; no Limpo e no Jovem, desloca a legenda).
+
+### Ajustes manuais e padrão
+
+No editor do clipe, com qualquer template, dá para mexer na **vinheta** (0 a 150% da do template), no **brilho** (−30 a +30) e em quanto o vídeo **escurece atrás do gancho** (0 a 90%). O botão **★ Salvar como padrão** guarda a legenda inteira (template, tom, tamanho, posição, cor, entrelinha, vinheta, brilho e gancho) na conta (`users.caption_defaults`). O "Novo corte" já abre com esse padrão, e os próximos cortes saem com ele.

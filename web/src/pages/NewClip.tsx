@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import CookiesPanel from '../components/CookiesPanel';
 import LinkPreview from '../components/LinkPreview';
@@ -36,6 +36,25 @@ export default function NewClip({ features }: { features?: Features }) {
   const [lastStyle, setLastStyle] = useState<Exclude<JobOptions['captionStyle'], 'none'>>('karaoke');
 
   const set = <K extends keyof JobOptions>(key: K, value: JobOptions[K]) => setOpts((o) => ({ ...o, [key]: value }));
+
+  // Começa com a legenda/template que o usuário salvou como padrão no editor.
+  useEffect(() => {
+    api
+      .captionDefaults()
+      .then(({ captions: c }) => {
+        if (!c) return;
+        setOpts((o) => ({
+          ...o,
+          captionStyle: c.enabled ? c.style : 'none',
+          captionSize: c.size,
+          captionPosition: c.position,
+          highlightColor: c.highlightColor,
+          captionTone: c.tone ?? o.captionTone,
+        }));
+        if (c.enabled) setLastStyle(c.style);
+      })
+      .catch(() => {});
+  }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();

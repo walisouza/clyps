@@ -79,11 +79,23 @@ export type CaptionSettings = {
   /** Só no template Pregação. */
   tone: CaptionTone;
   lineGap: number;
+  /** Templates: força da vinheta (0 a 150%, 100 = a do template). */
+  vignette: number;
+  /** Templates: brilho extra (-30 a 30). */
+  brightness: number;
+  /** Templates: quanto o vídeo escurece atrás do gancho (0 a 90%). */
+  hookDim: number;
 };
+
+/** Número inteiro dentro do intervalo; sem valor válido, usa o padrão. */
+function num(v: unknown, min: number, max: number, d: number): number {
+  if (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) return d;
+  return Math.min(max, Math.max(min, Math.round(Number(v))));
+}
 
 export function normalizeCaptions(raw: unknown, fallback?: CaptionSettings): CaptionSettings {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const base: CaptionSettings = fallback ?? { enabled: true, style: 'karaoke', position: 'bottom', highlightColor: '#FFE14D', size: 'medium', tone: 'escuro', lineGap: 0 };
+  const base: CaptionSettings = fallback ?? { enabled: true, style: 'karaoke', position: 'bottom', highlightColor: '#FFE14D', size: 'medium', tone: 'escuro', lineGap: 0, vignette: 100, brightness: 0, hookDim: 60 };
   const sizes = ['small', 'medium', 'large'] as const;
   const styles = ['karaoke', 'bold', 'minimal', 'pregacao', 'impacto', 'limpo', 'jovem'] as const;
   const positions = ['bottom', 'center', 'top'] as const;
@@ -97,6 +109,9 @@ export function normalizeCaptions(raw: unknown, fallback?: CaptionSettings): Cap
     lineGap: Number.isFinite(Number(o.lineGap))
       ? Math.min(LINE_GAP_RANGE[1], Math.max(LINE_GAP_RANGE[0], Math.round(Number(o.lineGap))))
       : (base.lineGap ?? 0),
+    vignette: num(o.vignette, 0, 150, base.vignette ?? 100),
+    brightness: num(o.brightness, -30, 30, base.brightness ?? 0),
+    hookDim: num(o.hookDim, 0, 90, base.hookDim ?? 60),
   };
 }
 
@@ -110,5 +125,8 @@ export function captionsFromOptions(opts: JobOptions): CaptionSettings {
     size: opts.captionSize,
     tone: opts.captionTone ?? 'escuro',
     lineGap: 0,
+    vignette: 100,
+    brightness: 0,
+    hookDim: 60,
   };
 }
