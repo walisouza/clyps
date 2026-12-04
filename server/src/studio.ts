@@ -12,7 +12,8 @@ import { clipsDir } from './pipeline.js';
 /**
  * Estúdio: a ponte entre o Clyps e o Claude.
  *
- * O Clyps não fala direto com a Adobe, a Magnific ou o Canva: quem tem esses conectores é o Claude.
+ * O Clyps não fala direto com a Adobe: quem tem o conector Adobe for creativity é o Claude.
+ * Regra do projeto: as edições usam só Adobe. O que a Adobe não faz em vídeo é feito pelo Claude com ffmpeg.
  * Então o Clyps guarda um pedido de edição (clipe + operações + instruções), o Claude busca os
  * pedidos pela API da ponte (com o BRIDGE_TOKEN), baixa o clipe, faz a edição nos apps conectados e
  * devolve os arquivos prontos, que aparecem embaixo do clipe para baixar.
@@ -43,13 +44,13 @@ export const STUDIO_OPERATIONS: StudioOperation[] = [
     id: 'cor',
     label: 'Correção de cor',
     description: 'Ajuste de cor e luz com cara de cinema.',
-    hint: 'Magnific video_color_grade (ou video_hdr se a imagem estiver escura).',
+    hint: 'Sem ferramenta de cor de vídeo da Adobe na nuvem: ajuste com ffmpeg (curvas, eq, LUT). Para a capa, Photoshop na nuvem (image_apply_adjustments). Não usar Magnific.',
   },
   {
     id: 'nitidez',
     label: 'Mais nitidez',
     description: 'Aumenta a resolução e a definição do vídeo.',
-    hint: 'Magnific video_upscale.',
+    hint: 'Sem upscale de vídeo da Adobe na nuvem: escala para 1080p com lanczos + unsharp no ffmpeg. Não usar Magnific.',
   },
   {
     id: 'capa',
@@ -61,7 +62,7 @@ export const STUDIO_OPERATIONS: StudioOperation[] = [
     id: 'livre',
     label: 'Pedido livre',
     description: 'Descreva o que quer; o Claude escolhe os apps.',
-    hint: 'Ler as instruções e escolher entre Adobe for creativity, Magnific, Canva e HyperFrames.',
+    hint: 'Ler as instruções e usar só Adobe for creativity (Express, Photoshop na nuvem, Podcast, Stock), completando com ffmpeg. Não usar Magnific.',
   },
 ];
 

@@ -45,12 +45,12 @@ export default function Studio() {
   return (
     <div className="stack pulso-theme studio-page">
       <div className="page-head">
-        <span className="pulso-kicker">ESTÚDIO · ADOBE, MAGNIFIC E CANVA</span>
+        <span className="pulso-kicker">ESTÚDIO · ADOBE</span>
         <h1>
           Edições que pedem <span>mais estúdio.</span>
         </h1>
         <p className="muted">
-          Edições avançadas feitas pelo Claude nos apps conectados (Adobe, Magnific, Canva). Para pedir uma, abra um corte e use o botão{' '}
+          Edições avançadas feitas pelo Claude nos apps da Adobe. Para pedir uma, abra um corte e use o botão{' '}
           <strong>✦ Estúdio</strong> no clipe.
         </p>
       </div>
