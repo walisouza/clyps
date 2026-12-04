@@ -4,7 +4,7 @@ import type { Clip, StudioOperation } from '../lib/types';
 
 /**
  * Estúdio: pede ao Claude uma edição avançada do clipe nos apps conectados
- * (Adobe, Magnific, Canva…). O pedido entra numa fila; o resultado aparece embaixo do clipe.
+ * (Adobe, Canva…). O pedido entra numa fila; o resultado aparece embaixo do clipe.
  */
 export default function StudioModal({ clip, onClose, onDone }: { clip: Clip; onClose: () => void; onDone: () => void }) {
   const [ops, setOps] = useState<StudioOperation[] | null>(null);
@@ -63,7 +63,7 @@ export default function StudioModal({ clip, onClose, onDone }: { clip: Clip; onC
           </button>
         </div>
         <p className="muted small">
-          O Claude faz estas edições nos apps conectados (Adobe, Magnific, Canva) e devolve os arquivos aqui, embaixo do clipe. O clipe original
+          O Claude faz estas edições nos apps conectados (Adobe, Canva) e devolve os arquivos aqui, embaixo do clipe. O clipe original
           não muda.
         </p>
 

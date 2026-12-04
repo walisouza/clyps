@@ -1,0 +1,83 @@
+# Estilo de edição dos cortes (referência: Zion Church)
+
+Este é o estilo padrão do Estúdio para cortes de pregação. A referência são os reels e Shorts públicos da Zion Church (Instagram @zionsaopaulo e YouTube @ZionChurch), analisados quadro a quadro em dezembro de 2026. Usamos a **linguagem** de edição deles (ritmo, tipografia, cor, trilha). **Não** usamos a marca, o logo, as artes de palco, as fontes proprietárias nem as músicas deles: a trilha é sempre original ou licenciada.
+
+Quando o pedido do usuário disser outra coisa (ex.: "quero um dubstep"), o pedido vale mais que este guia.
+
+## Amostra analisada
+
+| Vídeo | Formato | O que mostrou |
+|---|---|---|
+| Reel "Liderar também é ter coragem de falar a verdade" (73 s) | 9:16 | Troca de câmera a cada 2–4 s; legenda em duas linhas (contexto pequeno + palavra-chave grande) |
+| Reel "Jesus sabe" (45 s) | 9:16 | Gancho de 5–6 s em tela escura só com texto; palavra de destaque em serifada itálica vermelha; palavra gigante atrás do pregador |
+| Short "Não seja um altar vazio" (42 s) | 9:16 | Vídeo encolhe para um cartão com cantos arredondados sobre fundo preto, com texto editorial em volta; colagem P&B; uma palavra por vez |
+| Reel "Onde a sua mente está fixada?" (34 s) | 16:9 | Plano único, uma palavra por vez com fade, palco escuro |
+| Reel "A gratidão transforma…" (65 s) | 4:3 | Testemunhos curtos (3–6 s por pessoa), legenda pequena ao lado do rosto |
+| Reel "Em meio a tantas pessoas…" (13 s) | 9:16 | Montagem de adoração, corte a cada ~1–1,5 s, câmera lenta, cor azul-petróleo |
+
+## 1. Gancho (0–3 s)
+
+- Abrir com **a frase mais forte do trecho**, mesmo que ela apareça de novo depois. Nada de vinheta, logo ou título parado.
+- Formato preferido: **tela quase preta (#0A0C11)** com o vídeo do pregador num **cartão** (600×1066 px num quadro 1080×1920, cantos com raio ~46 px, centralizado na parte de baixo, y≈720) e o texto **aparecendo palavra por palavra no tempo da fala**, em cima do cartão.
+- Fechar o gancho com a palavra-chave em destaque (serifada itálica vermelha) e **corte seco** para o vídeo em tela cheia, com um impacto grave (sub drop) na virada.
+- Duração do gancho: 2,5 a 6 s. Para cortes curtos (< 60 s), 3 s.
+
+## 2. Ritmo e cortes
+
+- **Velocidade (pedido do Wallie):** encurtar toda pausa maior que 0,22 s para 0,1 s (jump cut) e acelerar o corte inteiro para **1,1x** (`setpts=PTS/1.1` + `atempo=1.1`, a voz não muda de tom). No exemplo, 54 s viraram 44 s.
+- Cada jump cut troca o enquadramento (aberto ↔ fechado), o que esconde o corte.
+
+- **Troca de enquadramento a cada 2–5 s** (média ~3,5 s), sempre no início de uma frase, nunca no meio de uma palavra.
+- Com câmera única (o caso do Clyps), simular multicâmera alternando **aberto** (quadro inteiro) e **fechado** (zoom de 1,35× a 1,5× no rosto/peito, rosto no terço de cima).
+- Corte seco entre planos. Sem transições de efeito (wipe, glitch, flash). O único "efeito" é o cartão (encolher o vídeo para o cartão) em 1–2 momentos-chave: gancho, frase de impacto ou final.
+- Se houver plateia/adoração disponível, inserir 1–2 s de plateia nos pontos altos.
+- Final: fechar na frase de conclusão, de preferência em cartão, e segurar ~0,5–1 s depois da última palavra. Sem tela de "siga-nos".
+
+## 3. Legendas
+
+- **Duas camadas por frase**:
+  - **Linha de contexto**: **Archivo Bold** (≈92 px num quadro 1080×1920), branca, frase normal.
+  - **Palavra-chave**: grande, **Archivo ExtraBold** (≈172 px, reduz até 110 px se não couber em 1000 px), branca, com "pop" de 90% → 100% em 0,12 s.
+  - **Destaque** (1 a cada 3–5 frases, nas palavras de peso: "não desiste", "alguém", "atalaia"): Playfair Display Black Italic (≈158 px) em vermelho-coral **#E5413B**. O Wallie aprovou os destaques assim.
+- **Sincronia palavra por palavra (pedido do Wallie):** cada palavra, da linha pequena e da grande, aparece no instante em que é dita (as próximas ficam invisíveis no lugar, para a linha não pular). Tempo das palavras: legenda queimada do Clyps ou transcrição com tempos.
+- Texto **centralizado**, na altura do peito do pregador (linha pequena com a base em y≈1050, grande com o topo em y≈1070). No cartão, o texto vai acima do cartão (y≈330–560).
+- Frases de 2 a 6 palavras na linha de contexto; 1 a 3 na palavra-chave. A frase fica até a próxima começar (corte seco entre frases).
+- Sombra suave (sem contorno, sem caixa de fundo). Ponto final ou vírgula na palavra-chave quando a frase termina ali.
+- Sem palavra a palavra em amarelo (o estilo padrão do Clyps): neste estilo a ênfase vem do tamanho, não da cor de karaokê.
+- Fontes livres (Google Fonts, OFL): Archivo (escolha do Wallie) e Playfair Display.
+- Opcional quando houver recorte do pregador (Photoshop na nuvem `image_select_subject`/`image_remove_background` quadro a quadro, ou outra segmentação): palavra gigante (≈300 px, 40% de opacidade) **atrás** do pregador.
+
+## 4. Cor
+
+- Palco escuro e contraste alto: pretos firmes, sombras levemente frias (azul-petróleo), pele quente, saturação um pouco abaixo do natural, vinheta suave e grão fino.
+- Receita ffmpeg (a que o Estúdio usa):
+
+```
+eq=contrast=1.12:brightness=-0.035:saturation=0.86:gamma=0.96,
+curves=master='0/0 0.12/0.06 0.5/0.47 0.85/0.88 1/0.96',
+colorbalance=rs=-0.03:gs=-0.005:bs=0.05:rh=0.03:bh=-0.025,
+vignette=PI/4.6, noise=alls=3:allf=t
+```
+
+- Se o vídeo original for claro (parede branca, luz de teto), a receita escurece o fundo e ajuda o texto branco a aparecer.
+- Saída 1080×1920, 30 fps. Vídeo menor que isso: subir com `scale=...:flags=lanczos` + `unsharp=5:5:0.7`.
+
+## 5. Trilha e áudio
+
+- **Pad cinematográfico/ambiente**, sem bateria marcada (medimos o espectro: grave contínuo, quase nada de agudo rítmico). Tons menores ou progressão vi–IV–I–V, acordes longos de ~4 s.
+- **Curva de intensidade**: baixa no gancho, entra com um impacto grave na virada, cresce devagar até o clímax da mensagem (geralmente nos últimos 20–30%) e fecha junto com a última frase.
+- Volume: trilha **15–20 dB abaixo da voz**, com ducking (sidechain) quando a pessoa fala.
+- Voz: passa-alta 80 Hz, redução de ruído leve, compressão 3:1, final em **−14 LUFS** (pico −1 dBTP).
+- Trilha sempre original (gerada pelo Claude ou por ferramenta com licença comercial) ou de banco licenciado (Adobe Stock). Nunca música da Zion ou de terceiros sem licença.
+
+## 6. Checklist do Estúdio
+
+1. Ler a transcrição e escolher a frase-gancho (a mais forte, de preferência com contraste: "o diabo não desiste").
+2. Montar gancho em cartão (~3 s) → corte seco → tela cheia com pausas encurtadas, alternando aberto/fechado a cada corte → final. Tudo a 1,1x.
+3. Legendas em duas camadas (Archivo Bold), palavra por palavra no tempo da fala, 1 destaque a cada 3–5 frases.
+4. Aplicar a cor acima, 1080×1920, 30 fps.
+5. Trilha pad original com ducking; voz em −14 LUFS.
+6. Revisar 3 quadros (gancho, meio, final) antes de devolver.
+7. Informar o custo no `note` do pedido.
+
+O exemplo de referência é o corte "Enquanto você desiste, o inimigo insiste" reeditado neste estilo (pedido de 4/12/2026).

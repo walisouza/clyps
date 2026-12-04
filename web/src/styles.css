@@ -357,6 +357,10 @@ h2 .badge { margin-left: 8px; vertical-align: middle; }
 .studio-list { gap: 10px; border-top: 1px solid var(--p-line); }
 .studio-row { display: grid; gap: 6px; background: var(--p-bg); border: 1px solid var(--p-line); border-radius: 12px; padding: 10px 12px; }
 .studio-row p { margin: 0; }
+.studio-results { display: grid; gap: 8px; }
+.studio-result { display: grid; gap: 8px; }
+.studio-preview { display: block; width: 100%; max-width: 340px; max-height: 70vh; border-radius: 12px; background: #000; object-fit: contain; }
+.studio-preview-audio { width: 100%; max-width: 420px; }
 .studio-row .link { color: var(--p-blue); text-decoration: none; font-weight: 600; }
 .studio-dot { color: var(--p-blue); }
 .studio-row.done { background: #f2f8f4; border-color: #d3e8da; }

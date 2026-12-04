@@ -50,7 +50,7 @@ export default function Studio() {
           Edições que pedem <span>mais estúdio.</span>
         </h1>
         <p className="muted">
-          Edições avançadas feitas pelo Claude nos apps conectados (Adobe, Magnific, Canva). Para pedir uma, abra um corte e use o botão{' '}
+          Edições avançadas feitas pelo Claude nos apps conectados (Adobe, Canva). Para pedir uma, abra um corte e use o botão{' '}
           <strong>✦ Estúdio</strong> no clipe.
         </p>
       </div>

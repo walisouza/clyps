@@ -1,6 +1,8 @@
 # Estúdio: a ponte entre o Clyps e o Claude
 
-O Clyps corta, legenda e publica. Edições mais pesadas (voz de estúdio, cor, nitidez, outros formatos, capa) são feitas pelo Claude nos apps criativos conectados à conta dele: **Adobe for creativity**, **Magnific**, **Canva** e **HyperFrames**. O Clyps não guarda chave de nenhum desses apps: ele só guarda o pedido e recebe o arquivo pronto.
+O Clyps corta, legenda e publica. Edições mais pesadas (voz de estúdio, cor, nitidez, outros formatos, capa) são feitas pelo Claude nos apps criativos conectados à conta dele: **Adobe for creativity**, **Canva** e **HyperFrames**, além de ffmpeg para cor, nitidez, montagem e trilha (a Magnific não é usada).
+
+**Estilo padrão:** todo corte segue [estilo-zion.md](estilo-zion.md) (gancho, ritmo, legendas, cor e trilha), a não ser que o pedido diga outra coisa. O Clyps não guarda chave de nenhum desses apps: ele só guarda o pedido e recebe o arquivo pronto.
 
 ```
 Clyps (VPS)                                   Claude (projeto CLYPS)
@@ -9,7 +11,7 @@ Clyps (VPS)                                   Claude (projeto CLYPS)
                        GET  /api/bridge/requests        ← busca pedidos
                        POST /api/bridge/requests/:id/claim
                        GET  …/source  ou publicSourceUrl ← baixa o clipe
-                                                          edita nos apps (Adobe, Magnific…)
+                                                          edita (Adobe, ffmpeg…)     
                        PUT  …/results?label=…           ← devolve 1+ arquivos
                        POST …/done  {note}   ou  …/fail {error}
 lista embaixo do clipe: "Pronto" + botões de download
@@ -48,8 +50,9 @@ Cada pedido traz `clip` (título, formato, duração, transcrição, legenda do 
 |---|---|---|
 | Voz de estúdio | Adobe (Podcast) | `media_enhance_speech` |
 | Outros formatos | Adobe Express | `video_resize` |
-| Correção de cor | Magnific | `video_color_grade` / `video_hdr` |
-| Mais nitidez | Magnific | `video_upscale` |
+| Edição completa | ffmpeg + Adobe | gancho, cortes, legendas, cor e trilha de [estilo-zion.md](estilo-zion.md) |
+| Correção de cor | ffmpeg | receita de cor de [estilo-zion.md](estilo-zion.md) |
+| Mais nitidez | ffmpeg | `scale=1080:1920:flags=lanczos` + `unsharp` |
 | Capa do clipe | Adobe | `video_render_frame` + Photoshop na nuvem (`image_remove_background`, `image_generative_expand`, `image_apply_adjustments`) |
 | Pedido livre | qualquer um | o Claude escolhe pelas instruções |
 
@@ -59,4 +62,5 @@ O catálogo fica em `server/src/studio.ts` (`STUDIO_OPERATIONS`). Para incluir u
 
 - Os conectores da Adobe rodam na nuvem (Express, Photoshop na nuvem, Podcast, Firefly). Eles não abrem projetos do After Effects nem do Premiere no computador. Para isso, o próximo passo é o Claude controlar esses apps no seu computador (Remote Control ou uso do computador), com o mesmo protocolo da ponte.
 - O resultado não substitui o clipe: ele aparece como arquivo para baixar. "Usar como clipe" (para publicar direto) é a próxima etapa.
+- Ao concluir, o `note` do pedido informa o custo (créditos de apps usados; ffmpeg não tem custo).
 - O Claude processa quando é acionado: pedindo no projeto ("processa o Estúdio") ou por um gatilho agendado que olha a fila.
