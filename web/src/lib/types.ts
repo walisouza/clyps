@@ -11,6 +11,7 @@ export type JobOptions = {
   captionPosition: 'bottom' | 'center' | 'top';
   highlightColor: string;
   captionSize: 'small' | 'medium' | 'large';
+  captionTone?: 'escuro' | 'meio' | 'claro';
   audioEnhance: 'off' | 'light' | 'strong' | 'auphonic';
   context?: string;
 };
@@ -79,6 +80,9 @@ export type CaptionSettings = {
   position: 'bottom' | 'center' | 'top';
   highlightColor: string;
   size: 'small' | 'medium' | 'large';
+  /** Só no template Pregação. */
+  tone?: 'escuro' | 'meio' | 'claro';
+  lineGap?: number;
 };
 
 export type Word = { word: string; start: number; end: number };

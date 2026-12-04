@@ -399,6 +399,31 @@ export default function ClipEditor() {
                     { value: 'pregacao', label: 'Pregação' },
                   ]}
                 />
+                {captions.style === 'pregacao' && (
+                  <>
+                    <Segmented
+                      label="Tom do template"
+                      value={captions.tone ?? 'escuro'}
+                      onChange={(v) => setCap('tone', v)}
+                      options={[
+                        { value: 'claro', label: 'Claro' },
+                        { value: 'meio', label: 'Meio-termo' },
+                        { value: 'escuro', label: 'Escuro' },
+                      ]}
+                    />
+                    <label className="field">
+                      Entrelinha (espaço entre a frase e a palavra-chave): {captions.lineGap ?? 0} px
+                      <input
+                        type="range"
+                        min={-60}
+                        max={200}
+                        step={5}
+                        value={captions.lineGap ?? 0}
+                        onChange={(e) => setCap('lineGap', Number(e.target.value))}
+                      />
+                    </label>
+                  </>
+                )}
                 <Segmented
                   label="Tamanho"
                   value={captions.size}

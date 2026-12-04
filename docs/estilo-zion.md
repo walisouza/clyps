@@ -87,3 +87,13 @@ O exemplo de referência é o corte "Enquanto você desiste, o inimigo insiste" 
 O estilo **Pregação** (opção de legenda em "Novo corte" e no editor do clipe) aplica este guia direto no Clyps, com ffmpeg, sem gastar tokens: pausas acima de 0,25 s viram 0,1 s, o corte fica 1,1x, cada jump cut alterna aberto/fechado (zoom 1,4x), legenda em duas camadas palavra por palavra (Archivo Bold / ExtraBold, destaque Playfair Italic vermelho a cada 4 frases), a cor desta página e a trilha pad original (`server/assets/trilha-pregacao.mp3`) com ducking. Código em `server/src/pregacao.ts`; fontes em `server/assets/fonts` (OFL).
 
 O que o template não faz (fica para o Estúdio, com o Claude): escolher a frase-gancho e montar o cartão de abertura, e corrigir palavras erradas da transcrição.
+
+### Tons e entrelinha
+
+O template tem três tons, cada um tirado de um grupo dos reels analisados (escolha em "Novo corte" e no editor):
+
+- **Escuro**: pregação no palco ("Liderar…", "Onde a sua mente…"): pretos firmes, sombras frias, vinheta forte. É o padrão.
+- **Meio-termo**: adoração e "Jesus sabe": azul-petróleo nas sombras e nos médios, contraste moderado.
+- **Claro**: testemunhos ("A gratidão transforma…"): luz natural quente, pouco contraste, quase sem vinheta e sombra do texto mais forte.
+
+A **entrelinha** (editor do clipe, de −60 a 200 px num quadro 1080×1920) afasta ou aproxima a linha pequena da palavra-chave.

@@ -16,6 +16,7 @@ const DEFAULTS: JobOptions = {
   captionPosition: 'bottom',
   highlightColor: '#FFE14D',
   captionSize: 'medium',
+  captionTone: 'escuro',
   audioEnhance: 'light',
 };
 
@@ -198,6 +199,18 @@ export default function NewClip({ features }: { features?: Features }) {
               { value: 'bold', label: 'Impacto', hint: 'poucas palavras, grande' },
               { value: 'minimal', label: 'Discreta' },
               { value: 'pregacao', label: 'Pregação', hint: 'edição completa: cortes nas pausas, 1,1x, cor e trilha' },
+            ]}
+          />
+        )}
+        {opts.captionStyle === 'pregacao' && (
+          <Segmented
+            label="Tom do template"
+            value={opts.captionTone ?? 'escuro'}
+            onChange={(v) => set('captionTone', v)}
+            options={[
+              { value: 'claro', label: 'Claro', hint: 'luz natural, testemunho' },
+              { value: 'meio', label: 'Meio-termo', hint: 'azul de adoração' },
+              { value: 'escuro', label: 'Escuro', hint: 'palco, contraste alto' },
             ]}
           />
         )}

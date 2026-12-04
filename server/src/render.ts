@@ -98,6 +98,8 @@ export async function finalizeFromClean(input: {
         words: clipWords,
         assPath,
         scale: CAPTION_SCALE[input.captions.size],
+        lineGap: input.captions.lineGap,
+        tone: input.captions.tone,
         writeAss: (p, c) => writeFile(p, c),
       });
       await rename(tmp, input.out);

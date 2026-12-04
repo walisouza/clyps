@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { run } from './exec.js';
 import { escapeFilterPath } from './media.js';
-import type { Word } from './types.js';
+import type { CaptionTone, Word } from './types.js';
 
 /**
  * Template "Pregação" (docs/estilo-zion.md), feito pelo próprio Clyps com ffmpeg, sem IA:
@@ -22,10 +22,38 @@ export const ASSETS_DIR = fileURLToPath(new URL('../assets/', import.meta.url));
 export const FONTS_DIR = `${ASSETS_DIR}fonts`;
 export const MUSIC_FILE = `${ASSETS_DIR}trilha-pregacao.mp3`;
 
-const GRADE =
-  "eq=contrast=1.12:brightness=-0.035:saturation=0.86:gamma=0.96," +
-  "curves=master='0/0 0.12/0.05 0.5/0.44 0.85/0.76 1/0.86'," +
-  'colorbalance=rs=-0.03:gs=-0.005:bs=0.05:rh=0.03:bh=-0.025';
+/**
+ * Tons do template, cada um tirado de um grupo de reels analisados (docs/estilo-zion.md):
+ * - escuro: pregação no palco (pretos firmes, sombras frias, pele quente, vinheta forte);
+ * - meio: adoração/"Jesus sabe" (azul-petróleo nas sombras e nos médios, contraste moderado);
+ * - claro: testemunhos (luz natural quente, pouco contraste, quase sem vinheta).
+ */
+export const TONES: Record<CaptionTone, { grade: string; vignette: string; shadow: number }> = {
+  escuro: {
+    grade:
+      "eq=contrast=1.12:brightness=-0.035:saturation=0.86:gamma=0.96," +
+      "curves=master='0/0 0.12/0.05 0.5/0.44 0.85/0.76 1/0.86'," +
+      'colorbalance=rs=-0.03:gs=-0.005:bs=0.05:rh=0.03:bh=-0.025',
+    vignette: 'vignette=PI/3.6',
+    shadow: 0.035,
+  },
+  meio: {
+    grade:
+      "eq=contrast=1.07:brightness=-0.015:saturation=0.9:gamma=0.98," +
+      "curves=master='0/0.02 0.25/0.2 0.5/0.48 0.8/0.8 1/0.95'," +
+      'colorbalance=rs=-0.08:gs=-0.01:bs=0.12:rm=-0.05:gm=0.01:bm=0.06:rh=0.02:bh=-0.01',
+    vignette: 'vignette=PI/4.4',
+    shadow: 0.045,
+  },
+  claro: {
+    grade:
+      "eq=contrast=1.03:brightness=0.02:saturation=1.02:gamma=1.03," +
+      "curves=master='0/0.03 0.5/0.52 1/0.98'," +
+      'colorbalance=rs=0.01:bs=-0.03:rm=0.02:bm=-0.02:rh=0.03:gh=0.01:bh=-0.03',
+    vignette: 'vignette=PI/6',
+    shadow: 0.06,
+  },
+};
 
 export type Cut = { start: number; end: number };
 
@@ -119,17 +147,27 @@ function splitKeyword(p: Word[]): { small: Word[]; key: Word[] } {
 }
 
 /** Legenda ASS do template, já nos tempos do vídeo final (`words` em tempos do vídeo final). */
-export function buildPregacaoAss(words: Word[], width: number, height: number, scale = 1): string {
+export function buildPregacaoAss(
+  words: Word[],
+  width: number,
+  height: number,
+  scale = 1,
+  /** Espaço extra entre a linha pequena e a palavra-chave, em px de um quadro 1080x1920 (negativo aproxima). */
+  lineGap = 0,
+  tone: CaptionTone = 'escuro',
+): string {
   const k = Math.min(2, Math.max(0.5, scale));
   const smallSize = Math.round(width * 0.085 * k);
   const bigSize = Math.round(width * 0.16 * k);
   const accentSize = Math.round(width * 0.146 * k);
   const maxW = width * 0.92;
-  const ys = Math.round(height * 0.547);
-  const yb = Math.round(height * 0.557);
+  const gap = (lineGap * height) / 1920;
+  const ys = Math.round(height * 0.547 - gap / 2);
+  const yb = Math.round(height * 0.557 + gap / 2);
+  const shadow = TONES[tone].shadow;
   const margin = Math.round(width * 0.05);
   const style = (name: string, font: string, size: number, color: string, italic: number, spacing: number) =>
-    `Style: ${name},${font},${size},${color},${color},&H00000000,&H96000000,0,${italic},0,0,100,100,${spacing},0,1,0,${Math.max(2, Math.round(size * 0.035))},5,${margin},${margin},0,1`;
+    `Style: ${name},${font},${size},${color},${color},&H00000000,&H96000000,0,${italic},0,0,100,100,${spacing},0,1,0,${Math.max(2, Math.round(size * shadow))},5,${margin},${margin},0,1`;
   const header = [
     '[Script Info]',
     'ScriptType: v4.00+',
@@ -194,11 +232,13 @@ export async function burnPregacao(input: {
   words: Word[];
   assPath: string;
   scale?: number;
+  lineGap?: number;
+  tone?: CaptionTone;
   writeAss: (path: string, content: string) => Promise<void>;
 }): Promise<void> {
   const cuts = planCuts(input.words, input.durationSec);
   const outWords = input.words.map((w) => ({ word: w.word, start: remap(cuts, w.start), end: remap(cuts, w.end) }));
-  await input.writeAss(input.assPath, buildPregacaoAss(outWords, input.width, input.height, input.scale));
+  await input.writeAss(input.assPath, buildPregacaoAss(outWords, input.width, input.height, input.scale, input.lineGap, input.tone));
   const n = cuts.length;
   const { width: W, height: H } = input;
   const pw = Math.round(W / PUNCH / 2) * 2;
@@ -215,7 +255,7 @@ export async function burnPregacao(input: {
     f.push(`[t${i}]atrim=${c.start.toFixed(3)}:${c.end.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.015,afade=t=out:st=${Math.max(0, d - 0.02).toFixed(3)}:d=0.02[u${i}]`);
   });
   f.push(
-    `${cuts.map((_, i) => `[v${i}]`).join('')}concat=n=${n}:v=1:a=0,setpts=PTS/${PREGACAO_SPEED},fps=30,${GRADE},unsharp=5:5:0.5,vignette=PI/3.6,format=yuv420p,` +
+    `${cuts.map((_, i) => `[v${i}]`).join('')}concat=n=${n}:v=1:a=0,setpts=PTS/${PREGACAO_SPEED},fps=30,${TONES[input.tone ?? 'escuro'].grade},unsharp=5:5:0.5,${TONES[input.tone ?? 'escuro'].vignette},format=yuv420p,` +
       `ass='${escapeFilterPath(input.assPath)}':fontsdir='${escapeFilterPath(FONTS_DIR)}'[v]`,
   );
   f.push(

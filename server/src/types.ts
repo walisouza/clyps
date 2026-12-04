@@ -8,6 +8,11 @@ export type CaptionPosition = 'bottom' | 'center' | 'top';
 export type ClipLength = 'short' | 'medium' | 'long';
 export type CaptionSize = 'small' | 'medium' | 'large';
 export const CAPTION_SCALE: Record<CaptionSize, number> = { small: 0.8, medium: 1, large: 1.3 };
+/** Tom do template Pregação, a partir dos reels de referência: escuro (palco), meio (azul de adoração), claro (testemunho). */
+export type CaptionTone = 'escuro' | 'meio' | 'claro';
+export const CAPTION_TONES = ['escuro', 'meio', 'claro'] as const;
+/** Espaço extra entre a linha pequena e a palavra-chave do template (px num quadro 1080x1920). */
+export const LINE_GAP_RANGE = [-60, 200] as const;
 export type AudioEnhance = 'off' | 'light' | 'strong' | 'auphonic';
 
 export type JobOptions = {
@@ -20,6 +25,7 @@ export type JobOptions = {
   captionPosition: CaptionPosition;
   highlightColor: string;
   captionSize: CaptionSize;
+  captionTone: CaptionTone;
   audioEnhance: AudioEnhance;
   context?: string;
 };
@@ -57,6 +63,7 @@ export function normalizeOptions(raw: unknown): JobOptions {
     captionPosition: pick(o.captionPosition, ['bottom', 'center', 'top'] as const, 'bottom'),
     highlightColor: /^#[0-9a-fA-F]{6}$/.test(String(o.highlightColor)) ? String(o.highlightColor) : '#FFE14D',
     captionSize: pick(o.captionSize, ['small', 'medium', 'large'] as const, 'medium'),
+    captionTone: pick(o.captionTone, CAPTION_TONES, 'escuro'),
     audioEnhance: pick(o.audioEnhance, ['off', 'light', 'strong', 'auphonic'] as const, 'light'),
     context: typeof o.context === 'string' && o.context.trim() ? o.context.trim().slice(0, 1000) : undefined,
   };
@@ -69,11 +76,14 @@ export type CaptionSettings = {
   position: CaptionPosition;
   highlightColor: string;
   size: CaptionSize;
+  /** Só no template Pregação. */
+  tone: CaptionTone;
+  lineGap: number;
 };
 
 export function normalizeCaptions(raw: unknown, fallback?: CaptionSettings): CaptionSettings {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const base: CaptionSettings = fallback ?? { enabled: true, style: 'karaoke', position: 'bottom', highlightColor: '#FFE14D', size: 'medium' };
+  const base: CaptionSettings = fallback ?? { enabled: true, style: 'karaoke', position: 'bottom', highlightColor: '#FFE14D', size: 'medium', tone: 'escuro', lineGap: 0 };
   const sizes = ['small', 'medium', 'large'] as const;
   const styles = ['karaoke', 'bold', 'minimal', 'pregacao'] as const;
   const positions = ['bottom', 'center', 'top'] as const;
@@ -83,6 +93,10 @@ export function normalizeCaptions(raw: unknown, fallback?: CaptionSettings): Cap
     position: positions.includes(o.position as any) ? (o.position as CaptionPosition) : base.position,
     highlightColor: /^#[0-9a-fA-F]{6}$/.test(String(o.highlightColor)) ? String(o.highlightColor) : base.highlightColor,
     size: sizes.includes(o.size as any) ? (o.size as CaptionSize) : base.size,
+    tone: CAPTION_TONES.includes(o.tone as any) ? (o.tone as CaptionTone) : (base.tone ?? 'escuro'),
+    lineGap: Number.isFinite(Number(o.lineGap))
+      ? Math.min(LINE_GAP_RANGE[1], Math.max(LINE_GAP_RANGE[0], Math.round(Number(o.lineGap))))
+      : (base.lineGap ?? 0),
   };
 }
 
@@ -94,5 +108,7 @@ export function captionsFromOptions(opts: JobOptions): CaptionSettings {
     position: opts.captionPosition,
     highlightColor: opts.highlightColor,
     size: opts.captionSize,
+    tone: opts.captionTone ?? 'escuro',
+    lineGap: 0,
   };
 }
