@@ -1,6 +1,7 @@
 # Trilha original (sintetizada aqui, sem direitos de terceiros): pad cinematográfico + grave contínuo + impacto na virada do gancho.
 import numpy as np, wave
-SR=44100; DUR=54.65; HOOK=3.0
+import sys
+SR=44100; DUR=float(sys.argv[1]); HOOK=float(sys.argv[2])
 t=np.arange(int(SR*DUR))/SR
 def note(n): return 440*2**((n-69)/12)
 # Lá menor - Fá - Dó - Sol, 4 s cada (vi-IV-I-V), voicings abertos
@@ -54,6 +55,6 @@ imp[rs:rs+rn]+=noise
 mix=padm+subm+imp
 mix=mix/np.max(np.abs(mix))*0.89
 st=np.stack([mix, np.roll(mix,int(0.011*SR))],1)
-w=wave.open('trilha.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
+w=wave.open(sys.argv[3],'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
 w.writeframes((st*32767).astype('<i2').tobytes()); w.close()
 print("ok")

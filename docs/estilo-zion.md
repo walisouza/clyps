@@ -24,6 +24,9 @@ Quando o pedido do usuário disser outra coisa (ex.: "quero um dubstep"), o pedi
 
 ## 2. Ritmo e cortes
 
+- **Velocidade (pedido do Wallie):** encurtar toda pausa maior que 0,22 s para 0,1 s (jump cut) e acelerar o corte inteiro para **1,1x** (`setpts=PTS/1.1` + `atempo=1.1`, a voz não muda de tom). No exemplo, 54 s viraram 44 s.
+- Cada jump cut troca o enquadramento (aberto ↔ fechado), o que esconde o corte.
+
 - **Troca de enquadramento a cada 2–5 s** (média ~3,5 s), sempre no início de uma frase, nunca no meio de uma palavra.
 - Com câmera única (o caso do Clyps), simular multicâmera alternando **aberto** (quadro inteiro) e **fechado** (zoom de 1,35× a 1,5× no rosto/peito, rosto no terço de cima).
 - Corte seco entre planos. Sem transições de efeito (wipe, glitch, flash). O único "efeito" é o cartão (encolher o vídeo para o cartão) em 1–2 momentos-chave: gancho, frase de impacto ou final.
@@ -33,14 +36,15 @@ Quando o pedido do usuário disser outra coisa (ex.: "quero um dubstep"), o pedi
 ## 3. Legendas
 
 - **Duas camadas por frase**:
-  - **Linha de contexto**: pequena, Sora SemiBold (≈52 px num quadro 1080×1920), branca, minúsculas/frase normal.
-  - **Palavra-chave**: grande, Sora ExtraBold (≈124 px), espaçamento −3, branca. Entra **no instante em que é falada**, com fade de 0,14 s e "pop" de 88% → 100% em 0,16 s.
-  - **Destaque** (1 a cada 3–5 frases, nas palavras de peso: "não desiste", "alguém", "atalaia"): Playfair Display Black Italic (≈140 px) em vermelho-coral **#E5413B**.
-- Texto **centralizado**, na altura do peito do pregador (centro da linha pequena em y≈1010 e da grande em y≈1120). No cartão, o texto vai acima do cartão (y≈330–560).
+  - **Linha de contexto**: **Archivo Bold** (≈92 px num quadro 1080×1920), branca, frase normal.
+  - **Palavra-chave**: grande, **Archivo ExtraBold** (≈172 px, reduz até 110 px se não couber em 1000 px), branca, com "pop" de 90% → 100% em 0,12 s.
+  - **Destaque** (1 a cada 3–5 frases, nas palavras de peso: "não desiste", "alguém", "atalaia"): Playfair Display Black Italic (≈158 px) em vermelho-coral **#E5413B**. O Wallie aprovou os destaques assim.
+- **Sincronia palavra por palavra (pedido do Wallie):** cada palavra, da linha pequena e da grande, aparece no instante em que é dita (as próximas ficam invisíveis no lugar, para a linha não pular). Tempo das palavras: legenda queimada do Clyps ou transcrição com tempos.
+- Texto **centralizado**, na altura do peito do pregador (linha pequena com a base em y≈1050, grande com o topo em y≈1070). No cartão, o texto vai acima do cartão (y≈330–560).
 - Frases de 2 a 6 palavras na linha de contexto; 1 a 3 na palavra-chave. A frase fica até a próxima começar (corte seco entre frases).
 - Sombra suave (sem contorno, sem caixa de fundo). Ponto final ou vírgula na palavra-chave quando a frase termina ali.
 - Sem palavra a palavra em amarelo (o estilo padrão do Clyps): neste estilo a ênfase vem do tamanho, não da cor de karaokê.
-- Fontes livres (Google Fonts, OFL): Sora e Playfair Display. Elas lembram o desenho das fontes da referência sem copiar nenhuma proprietária.
+- Fontes livres (Google Fonts, OFL): Archivo (escolha do Wallie) e Playfair Display.
 - Opcional quando houver recorte do pregador (Photoshop na nuvem `image_select_subject`/`image_remove_background` quadro a quadro, ou outra segmentação): palavra gigante (≈300 px, 40% de opacidade) **atrás** do pregador.
 
 ## 4. Cor
@@ -69,8 +73,8 @@ vignette=PI/4.6, noise=alls=3:allf=t
 ## 6. Checklist do Estúdio
 
 1. Ler a transcrição e escolher a frase-gancho (a mais forte, de preferência com contraste: "o diabo não desiste").
-2. Montar gancho em cartão (3 s) → corte seco → tela cheia alternando aberto/fechado a cada 2–5 s → final.
-3. Legendas em duas camadas, palavra-chave sincronizada com a fala, 1 destaque a cada 3–5 frases.
+2. Montar gancho em cartão (~3 s) → corte seco → tela cheia com pausas encurtadas, alternando aberto/fechado a cada corte → final. Tudo a 1,1x.
+3. Legendas em duas camadas (Archivo Bold), palavra por palavra no tempo da fala, 1 destaque a cada 3–5 frases.
 4. Aplicar a cor acima, 1080×1920, 30 fps.
 5. Trilha pad original com ducking; voz em −14 LUFS.
 6. Revisar 3 quadros (gancho, meio, final) antes de devolver.
