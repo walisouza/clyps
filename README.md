@@ -81,7 +81,7 @@ Cada clipe pronto tem um botão **Editar**: ajustar início e fim (com marcaçã
 
 ## Estúdio (edição avançada com o Claude)
 
-Cada clipe tem o botão **✦ Estúdio**: escolha as edições (voz de estúdio, outros formatos, correção de cor, mais nitidez, capa ou um pedido livre) e mande para o Claude. Ele faz a edição nos apps conectados à conta dele (Adobe for creativity, Magnific, Canva) e devolve os arquivos, que aparecem embaixo do clipe para baixar. Liga com `BRIDGE_TOKEN` no `.env`; o protocolo está em [docs/ESTUDIO.md](docs/ESTUDIO.md).
+Cada clipe tem o botão **✦ Estúdio**: escolha as edições (voz de estúdio, outros formatos, correção de cor, mais nitidez, capa ou um pedido livre) e mande para o Claude. Ele faz a edição nos apps da Adobe conectados à conta dele (Adobe for creativity) e devolve os arquivos, que aparecem embaixo do clipe para baixar. Liga com `BRIDGE_TOKEN` no `.env`; o protocolo está em [docs/ESTUDIO.md](docs/ESTUDIO.md).
 
 ## Publicar no Instagram e no Facebook
 

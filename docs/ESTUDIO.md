@@ -1,6 +1,6 @@
 # Estúdio: a ponte entre o Clyps e o Claude
 
-O Clyps corta, legenda e publica. Edições mais pesadas (voz de estúdio, cor, nitidez, outros formatos, capa) são feitas pelo Claude nos apps criativos conectados à conta dele: **Adobe for creativity**, **Magnific**, **Canva** e **HyperFrames**. O Clyps não guarda chave de nenhum desses apps: ele só guarda o pedido e recebe o arquivo pronto.
+O Clyps corta, legenda e publica. Edições mais pesadas (voz de estúdio, cor, nitidez, outros formatos, capa) são feitas pelo Claude nos apps criativos conectados à conta dele, **só Adobe for creativity** (regra do projeto: nada de Magnific). O que a Adobe não faz em vídeo, como cor e nitidez, o Claude faz com ffmpeg. O Clyps não guarda chave de nenhum desses apps: ele só guarda o pedido e recebe o arquivo pronto.
 
 ```
 Clyps (VPS)                                   Claude (projeto CLYPS)
@@ -9,7 +9,7 @@ Clyps (VPS)                                   Claude (projeto CLYPS)
                        GET  /api/bridge/requests        ← busca pedidos
                        POST /api/bridge/requests/:id/claim
                        GET  …/source  ou publicSourceUrl ← baixa o clipe
-                                                          edita nos apps (Adobe, Magnific…)
+                                                          edita nos apps (Adobe)
                        PUT  …/results?label=…           ← devolve 1+ arquivos
                        POST …/done  {note}   ou  …/fail {error}
 lista embaixo do clipe: "Pronto" + botões de download
@@ -48,10 +48,12 @@ Cada pedido traz `clip` (título, formato, duração, transcrição, legenda do 
 |---|---|---|
 | Voz de estúdio | Adobe (Podcast) | `media_enhance_speech` |
 | Outros formatos | Adobe Express | `video_resize` |
-| Correção de cor | Magnific | `video_color_grade` / `video_hdr` |
-| Mais nitidez | Magnific | `video_upscale` |
+| Correção de cor | ffmpeg (a Adobe na nuvem não tem cor de vídeo) | curvas / eq / LUT |
+| Mais nitidez | ffmpeg (a Adobe na nuvem não tem upscale de vídeo) | lanczos + unsharp para 1080p |
 | Capa do clipe | Adobe | `video_render_frame` + Photoshop na nuvem (`image_remove_background`, `image_generative_expand`, `image_apply_adjustments`) |
-| Pedido livre | qualquer um | o Claude escolhe pelas instruções |
+| Pedido livre | Adobe (+ ffmpeg) | o Claude escolhe entre Express, Photoshop na nuvem, Podcast e Stock pelas instruções |
+
+Para o Claude enviar vídeos à Adobe, o ambiente de nuvem do Claude Code precisa liberar `at.adobe.com` e `acp-aep-cs-blobstore-prod-va6-data.adobe.io`.
 
 O catálogo fica em `server/src/studio.ts` (`STUDIO_OPERATIONS`). Para incluir uma edição nova, acrescente um item lá e o rótulo em `web/src/components/StudioList.tsx`.
 
