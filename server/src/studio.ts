@@ -151,6 +151,15 @@ export function listForJob(jobId: string, userId: string): StudioRequestRow[] {
     .all(jobId, userId) as StudioRequestRow[];
 }
 
+export function listForUser(userId: string): (StudioRequestRow & { clip_title: string; job_id: string })[] {
+  return db()
+    .prepare(
+      `select r.*, c.title as clip_title, c.job_id as job_id from studio_requests r join clips c on c.id = r.clip_id
+       where r.user_id = ? and r.status != 'cancelled' order by r.created_at desc limit 100`,
+    )
+    .all(userId) as (StudioRequestRow & { clip_title: string; job_id: string })[];
+}
+
 export function cancelRequest(id: string, userId: string): boolean {
   const r = db()
     .prepare(`update studio_requests set status = 'cancelled', completed_at = ? where id = ? and user_id = ? and status in ('pending', 'failed')`)

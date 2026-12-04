@@ -30,6 +30,7 @@ Todas as rotas pedem `Authorization: Bearer $BRIDGE_TOKEN`. Vinte tentativas com
 
 | Rota | O que faz |
 |---|---|
+| `GET /api/studio` (login do app) | Todos os pedidos do usuário; usado pela página **Estúdio** (`/estudio`), que é para onde o botão do Pulso leva. |
 | `GET /api/bridge/operations` | Catálogo das edições, com a dica de qual app/ferramenta usar, e os tipos de arquivo aceitos. |
 | `GET /api/bridge/requests?status=open` | Pedidos abertos (`pending` e `working`). Também aceita `pending`, `working`, `done`, `failed`. |
 | `GET /api/bridge/requests/:id` | Um pedido. |

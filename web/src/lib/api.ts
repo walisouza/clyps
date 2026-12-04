@@ -90,6 +90,7 @@ export const api = {
 
   studio: {
     operations: () => request<{ enabled: boolean; operations: StudioOperation[] }>('/studio/operations'),
+    list: () => request<{ enabled: boolean; requests: (StudioRequest & { clipTitle: string; jobId: string })[] }>('/studio'),
     create: (clipId: string, body: { operations: string[]; instructions: string }) =>
       post<{ request: StudioRequest }>(`/clips/${clipId}/studio`, body),
     cancel: (id: string) => request<{ ok: true }>(`/studio/${id}`, { method: 'DELETE' }),

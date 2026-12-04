@@ -21,7 +21,7 @@ import { deletionPage, privacyPage, termsPage } from './legal.js';
 import { getTrends, suggestHashtags } from './trends.js';
 import {
   RESULT_TYPES, STUDIO_OPERATIONS, bridgeConfigured, bridgeList, cancelRequest, checkBridgeToken, claim, complete, createRequest, fail,
-  getRequest, getResult, listForClip, listForJob, requestJson, resultsFor, retryRequest, saveResult,
+  getRequest, getResult, listForClip, listForJob, listForUser, requestJson, resultsFor, retryRequest, saveResult,
 } from './studio.js';
 import {
   accountNames, createPosts, disconnect, finishLogin, listAccounts, loginUrl, postJson, publicClipPath, runDuePosts, verifyPublicClip, type PostRow,
@@ -607,6 +607,15 @@ export function createApp() {
     res.json({
       enabled: bridgeConfigured(),
       operations: STUDIO_OPERATIONS.map(({ id, label, description }) => ({ id, label, description })),
+    });
+  });
+
+  api.get('/studio', requireAuth, (req, res) => {
+    const rows = listForUser((req as AuthedRequest).user.id);
+    const results = resultsFor(rows.map((r) => r.id));
+    res.json({
+      enabled: bridgeConfigured(),
+      requests: rows.map((r) => ({ ...requestJson(r, results), clipTitle: r.clip_title, jobId: r.job_id })),
     });
   });
 
