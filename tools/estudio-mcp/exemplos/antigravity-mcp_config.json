@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "clyps-estudio": {
+      "command": "node",
+      "args": ["/CAMINHO/PARA/clyps/tools/estudio-mcp/estudio.mjs", "--agent=antigravity"]
+    }
+  }
+}

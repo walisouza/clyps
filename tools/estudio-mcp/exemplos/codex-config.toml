@@ -1,0 +1,5 @@
+# Cole em ~/.codex/config.toml (ou em .codex/config.toml deste repo, se ele for um projeto confiável no Codex).
+# Troque o caminho pelo lugar onde você clonou o clyps. O token fica em ~/.config/clyps/bridge-token, nunca aqui.
+[mcp_servers.clyps-estudio]
+command = "node"
+args = ["/CAMINHO/PARA/clyps/tools/estudio-mcp/estudio.mjs", "--agent=codex"]

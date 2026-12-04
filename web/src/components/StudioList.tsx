@@ -2,9 +2,13 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import type { StudioRequest } from '../lib/types';
 
+const AGENTS: Record<string, string> = { claude: 'Claude', codex: 'Codex', antigravity: 'Antigravity', gemini: 'Gemini' };
+/** Nome bonito do agente que pegou o pedido. */
+const agentLabel = (a?: string | null) => (a ? AGENTS[a] ?? a.charAt(0).toUpperCase() + a.slice(1) : 'Agente');
+
 const STATUS: Record<StudioRequest['status'], string> = {
-  pending: 'Na fila do Claude',
-  working: 'Claude editando…',
+  pending: 'Na fila',
+  working: 'Editando…',
   done: 'Pronto',
   failed: 'Falhou',
   cancelled: 'Cancelado',
@@ -46,7 +50,8 @@ export default function StudioList({ requests, onChange }: { requests: StudioReq
         <li key={r.id} className={`studio-row ${r.status}`}>
           <div className="post-row">
             <span className="studio-dot" aria-hidden="true">✦</span>
-            <strong>{STATUS[r.status]}</strong>
+            <strong>{r.status === 'working' ? `${agentLabel(r.agent)} editando…` : STATUS[r.status]}</strong>
+            {r.status === 'done' && r.agent && <span className="muted">por {agentLabel(r.agent)}</span>}
             <span className="muted">{r.operations.map((o) => LABEL[o] ?? o).join(' · ')}</span>
             {r.status === 'pending' && (
               <button type="button" className="link" disabled={busy === r.id} onClick={() => act(r.id, () => api.studio.cancel(r.id))}>

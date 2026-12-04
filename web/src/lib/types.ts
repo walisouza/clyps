@@ -48,6 +48,8 @@ export type StudioRequest = {
   operations: string[];
   instructions: string;
   status: StudioStatus;
+  /** Agente que pegou o pedido: claude, codex, antigravity… */
+  agent?: string | null;
   note: string | null;
   error: string | null;
   createdAt: string;

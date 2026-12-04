@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "clyps-estudio": {
+      "command": "node",
+      "args": ["tools/estudio-mcp/estudio.mjs", "--agent=claude"]
+    }
+  }
+}

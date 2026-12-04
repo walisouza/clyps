@@ -34,7 +34,7 @@ Todas as rotas pedem `Authorization: Bearer $BRIDGE_TOKEN`. Vinte tentativas com
 | `GET /api/bridge/operations` | Catálogo das edições, com a dica de qual app/ferramenta usar, e os tipos de arquivo aceitos. |
 | `GET /api/bridge/requests?status=open` | Pedidos abertos (`pending` e `working`). Também aceita `pending`, `working`, `done`, `failed`. |
 | `GET /api/bridge/requests/:id` | Um pedido. |
-| `POST /api/bridge/requests/:id/claim` | Marca como `working`. Só funciona em `pending` (evita dois Claudes no mesmo pedido). Depois de 90 min sem concluir, volta para a fila. |
+| `POST /api/bridge/requests/:id/claim` | Corpo opcional `{ "agent": "codex" }` (padrão `claude`): o nome aparece no app. Marca como `working`. Só funciona em `pending` (evita dois Claudes no mesmo pedido). Depois de 90 min sem concluir, volta para a fila. |
 | `GET /api/bridge/requests/:id/source` | Arquivo do clipe como está (com legenda). `?variant=clean`: versão limpa, sem legenda e com 3 s de folga. |
 | `PUT /api/bridge/requests/:id/results?label=Nome` | Corpo = o arquivo. `Content-Type`: `video/mp4`, `video/quicktime`, `video/webm`, `audio/mpeg`, `audio/mp4`, `audio/wav`, `image/png`, `image/jpeg`, `image/webp`. Até 2 GB. Pode mandar vários. |
 | `POST /api/bridge/requests/:id/done` | `{ "note": "o que foi feito" }`. Exige pelo menos um resultado. |
@@ -54,6 +54,10 @@ Cada pedido traz `clip` (título, formato, duração, transcrição, legenda do 
 | Pedido livre | qualquer um | o Claude escolhe pelas instruções |
 
 O catálogo fica em `server/src/studio.ts` (`STUDIO_OPERATIONS`). Para incluir uma edição nova, acrescente um item lá e o rótulo em `web/src/components/StudioList.tsx`.
+
+## Outros agentes (Codex, Antigravity)
+
+A fila não é só do Claude. O `AGENTS.md` na raiz traz as regras e `tools/estudio-mcp/estudio.mjs` é um servidor MCP (e linha de comando) sobre esta API. Como ligar cada ferramenta: [AGENTES.md](AGENTES.md).
 
 ## Limites honestos
 

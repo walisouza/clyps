@@ -10,7 +10,7 @@ import { UserError } from './errors.js';
 import { clipsDir } from './pipeline.js';
 
 /**
- * Estúdio: a ponte entre o Clyps e o Claude.
+ * Estúdio: a ponte entre o Clyps e os agentes de IA (Claude, Codex, Antigravity).
  *
  * O Clyps não fala direto com a Adobe, a Magnific ou o Canva: quem tem esses conectores é o Claude.
  * Então o Clyps guarda um pedido de edição (clipe + operações + instruções), o Claude busca os
@@ -79,6 +79,8 @@ export type StudioRequestRow = {
   operations: string;
   instructions: string;
   status: StudioStatus;
+  /** Agente que pegou o pedido (claude, codex, antigravity…). */
+  agent: string | null;
   note: string | null;
   error: string | null;
   created_at: string;
@@ -191,6 +193,7 @@ export function requestJson(r: StudioRequestRow, results: StudioResultRow[]) {
     operations: JSON.parse(r.operations || '[]') as string[],
     instructions: r.instructions,
     status: r.status,
+    agent: r.agent,
     note: r.note,
     error: r.error,
     createdAt: r.created_at,
@@ -235,11 +238,17 @@ export function bridgeList(status: StudioStatus | 'open'): (StudioRequestRow & {
     .filter((r) => r.clip);
 }
 
-export function claim(id: string): boolean {
+/** Nome curto do agente, só letras, números e hífen (ex.: "claude", "codex", "antigravity"). */
+export function agentName(raw: unknown): string {
+  const name = String(raw ?? '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
+  return name || 'claude';
+}
+
+export function claim(id: string, agent = 'claude'): boolean {
   releaseStaleClaims();
   const r = db()
-    .prepare(`update studio_requests set status = 'working', claimed_at = ?, error = null where id = ? and status = 'pending'`)
-    .run(now(), id);
+    .prepare(`update studio_requests set status = 'working', claimed_at = ?, agent = ?, error = null where id = ? and status = 'pending'`)
+    .run(now(), agentName(agent), id);
   return r.changes > 0;
 }
 
