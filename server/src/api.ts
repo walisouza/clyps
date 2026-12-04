@@ -20,7 +20,11 @@ import { normalizeOptions } from './types.js';
 import { deletionPage, privacyPage, termsPage } from './legal.js';
 import { getTrends, suggestHashtags } from './trends.js';
 import {
-  accountNames, createPosts, disconnect, finishLogin, listAccounts, loginUrl, postJson, runDuePosts, verifyPublicClip, type PostRow,
+  RESULT_TYPES, STUDIO_OPERATIONS, bridgeConfigured, bridgeList, cancelRequest, checkBridgeToken, claim, complete, createRequest, fail,
+  getRequest, getResult, listForClip, listForJob, listForUser, requestJson, resultsFor, retryRequest, saveResult,
+} from './studio.js';
+import {
+  accountNames, createPosts, disconnect, finishLogin, listAccounts, loginUrl, postJson, publicClipPath, runDuePosts, verifyPublicClip, type PostRow,
 } from './meta.js';
 
 type AuthedRequest = Request & { user: User };
@@ -169,7 +173,13 @@ export function createApp() {
       user,
       signupOpen: signupOpen(),
       mock: config.mock,
-      features: { auphonic: Boolean(config.auphonicApiKey), transcription: config.sttProvider, textAi: config.llmConfigured, meta: config.metaConfigured },
+      features: {
+        auphonic: Boolean(config.auphonicApiKey),
+        transcription: config.sttProvider,
+        textAi: config.llmConfigured,
+        meta: config.metaConfigured,
+        studio: bridgeConfigured(),
+      },
     });
   });
 
@@ -393,7 +403,14 @@ export function createApp() {
       .prepare('select p.* from posts p join clips c on c.id = p.clip_id where c.job_id = ? order by p.scheduled_at')
       .all(job.id) as PostRow[];
     const names = accountNames(user.id);
-    res.json({ job: jobJson(job), clips: job.status === 'completed' ? clips.map(clipJson) : [], posts: posts.map((p) => postJson(p, names)) });
+    const studio = listForJob(job.id, user.id);
+    const studioResults = resultsFor(studio.map((r) => r.id));
+    res.json({
+      job: jobJson(job),
+      clips: job.status === 'completed' ? clips.map(clipJson) : [],
+      posts: posts.map((p) => postJson(p, names)),
+      studio: studio.map((r) => requestJson(r, studioResults)),
+    });
   });
 
   api.post('/jobs/:id/retry', requireAuth, (req, res) => {
@@ -583,6 +600,174 @@ export function createApp() {
       if (err instanceof UserError) return void res.status(400).json({ error: err.message });
       throw err;
     }
+  });
+
+  // ── Estúdio: pedidos de edição avançada (o Claude faz nos apps conectados) ──
+  api.get('/studio/operations', requireAuth, (_req, res) => {
+    res.json({
+      enabled: bridgeConfigured(),
+      operations: STUDIO_OPERATIONS.map(({ id, label, description }) => ({ id, label, description })),
+    });
+  });
+
+  api.get('/studio', requireAuth, (req, res) => {
+    const rows = listForUser((req as AuthedRequest).user.id);
+    const results = resultsFor(rows.map((r) => r.id));
+    res.json({
+      enabled: bridgeConfigured(),
+      requests: rows.map((r) => ({ ...requestJson(r, results), clipTitle: r.clip_title, jobId: r.job_id })),
+    });
+  });
+
+  api.get('/clips/:id/studio', requireAuth, (req, res) => {
+    const user = (req as AuthedRequest).user;
+    const rows = listForClip(req.params.id, user.id);
+    const results = resultsFor(rows.map((r) => r.id));
+    res.json({ requests: rows.map((r) => requestJson(r, results)) });
+  });
+
+  api.post('/clips/:id/studio', requireAuth, (req, res) => {
+    const user = (req as AuthedRequest).user;
+    const clip = db().prepare('select * from clips where id = ? and user_id = ?').get(req.params.id, user.id) as ClipRow | undefined;
+    if (!clip) return void res.status(404).json({ error: 'Clipe não encontrado.' });
+    if (!bridgeConfigured()) {
+      return void res.status(503).json({ error: 'O Estúdio não está ligado no servidor (falta o BRIDGE_TOKEN no .env).' });
+    }
+    try {
+      const r = createRequest(user.id, clip, req.body ?? {});
+      res.status(201).json({ request: requestJson(r, []) });
+    } catch (err) {
+      if (err instanceof UserError) return void res.status(400).json({ error: err.message });
+      throw err;
+    }
+  });
+
+  api.delete('/studio/:id', requireAuth, (req, res) => {
+    if (!cancelRequest(req.params.id, (req as AuthedRequest).user.id)) {
+      return void res.status(409).json({ error: 'Este pedido já está sendo editado e não pode mais ser cancelado.' });
+    }
+    res.json({ ok: true });
+  });
+
+  api.post('/studio/:id/retry', requireAuth, (req, res) => {
+    if (!retryRequest(req.params.id, (req as AuthedRequest).user.id)) {
+      return void res.status(409).json({ error: 'Só dá para tentar de novo um pedido que falhou.' });
+    }
+    res.json({ ok: true });
+  });
+
+  api.get('/studio/results/:id/file', requireAuth, (req, res) => {
+    const r = getResult(req.params.id, (req as AuthedRequest).user.id);
+    if (!r || !existsSync(r.file_path)) return void res.status(404).json({ error: 'Arquivo não encontrado.' });
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    if (req.query.download) res.download(r.file_path, `${slug(r.label)}${path.extname(r.file_path)}`);
+    else res.sendFile(r.file_path, { headers: { 'Content-Type': r.mime } });
+  });
+
+  // ── Ponte: API que o Claude usa (Authorization: Bearer BRIDGE_TOKEN) ──
+  const bridgeFailures = new Map<string, { count: number; resetAt: number }>();
+  const requireBridge = (req: Request, res: Response, next: NextFunction) => {
+    if (!bridgeConfigured()) return void res.status(503).json({ error: 'Ponte desligada: defina BRIDGE_TOKEN (32+ caracteres) no .env.' });
+    const ip = req.ip ?? 'unknown';
+    const f = bridgeFailures.get(ip);
+    if (f && f.resetAt > Date.now() && f.count >= 20) return void res.status(429).json({ error: 'Muitas tentativas com token errado.' });
+    if (!checkBridgeToken(req.headers.authorization)) {
+      const entry = f && f.resetAt > Date.now() ? f : { count: 0, resetAt: Date.now() + 15 * 60 * 1000 };
+      entry.count++;
+      bridgeFailures.set(ip, entry);
+      return void res.status(401).json({ error: 'Token da ponte inválido.' });
+    }
+    next();
+  };
+  const bridgeRequest = (req: Request, res: Response) => {
+    const r = getRequest(req.params.id);
+    if (!r) res.status(404).json({ error: 'Pedido não encontrado.' });
+    return r;
+  };
+  const bridgeJson = (req: Request, r: ReturnType<typeof bridgeList>[number]) => {
+    const base = config.publicUrl || originOf(req);
+    const results = resultsFor([r.id]);
+    return {
+      ...requestJson(r, results),
+      operations: (JSON.parse(r.operations || '[]') as string[]).map((id) => STUDIO_OPERATIONS.find((o) => o.id === id) ?? { id }),
+      clip: {
+        id: r.clip.id,
+        title: r.clip.title,
+        aspect: r.clip.aspect,
+        durationSeconds: Math.round((r.clip.end_ms - r.clip.start_ms) / 100) / 10,
+        transcript: r.clip.transcript,
+        postCaption: r.clip.post_caption,
+      },
+      /** Arquivo do clipe, com o mesmo token da ponte. ?variant=clean = sem legenda e com folga. */
+      sourceUrl: `${base}/api/bridge/requests/${r.id}/source`,
+      /** Link público assinado (24 h), para ferramentas que baixam o vídeo por URL (Adobe, Magnific). */
+      publicSourceUrl: `${base}${publicClipPath(r.clip.id)}`,
+    };
+  };
+
+  api.get('/bridge/operations', requireBridge, (_req, res) => res.json({ operations: STUDIO_OPERATIONS, resultTypes: Object.keys(RESULT_TYPES) }));
+
+  api.get('/bridge/requests', requireBridge, (req, res) => {
+    const status = String(req.query.status ?? 'open');
+    if (!['open', 'pending', 'working', 'done', 'failed'].includes(status)) return void res.status(400).json({ error: 'status inválido.' });
+    res.json({ requests: bridgeList(status as 'open').map((r) => bridgeJson(req, r)) });
+  });
+
+  api.get('/bridge/requests/:id', requireBridge, (req, res) => {
+    const r = bridgeRequest(req, res);
+    if (!r) return;
+    const clip = db().prepare('select * from clips where id = ?').get(r.clip_id) as ClipRow;
+    res.json({ request: bridgeJson(req, { ...r, clip }) });
+  });
+
+  api.post('/bridge/requests/:id/claim', requireBridge, (req, res) => {
+    const r = bridgeRequest(req, res);
+    if (!r) return;
+    if (!claim(r.id)) return void res.status(409).json({ error: `O pedido está "${r.status}", não "pending".` });
+    res.json({ ok: true });
+  });
+
+  api.get('/bridge/requests/:id/source', requireBridge, (req, res) => {
+    const r = bridgeRequest(req, res);
+    if (!r) return;
+    const clip = db().prepare('select * from clips where id = ?').get(r.clip_id) as ClipRow | undefined;
+    const file = req.query.variant === 'clean' ? clip?.clean_path : clip?.file_path;
+    if (!clip || !file || !existsSync(file)) return void res.status(404).json({ error: 'Arquivo do clipe não encontrado.' });
+    res.download(file, `${slug(clip.title)}${req.query.variant === 'clean' ? '-limpo' : ''}.mp4`);
+  });
+
+  api.put('/bridge/requests/:id/results', requireBridge, async (req, res) => {
+    const r = bridgeRequest(req, res);
+    if (!r) return;
+    const clip = db().prepare('select * from clips where id = ?').get(r.clip_id) as ClipRow;
+    try {
+      const mime = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+      const label = String(req.query.label ?? '').trim();
+      const saved = await saveResult(r, clip, req, mime, label, Number(req.headers['content-length'] ?? 0));
+      res.status(201).json({ result: { id: saved.id, label: saved.label, mime: saved.mime, size: saved.size } });
+    } catch (err) {
+      if (err instanceof UserError) return void res.status(400).json({ error: err.message });
+      throw err;
+    }
+  });
+
+  api.post('/bridge/requests/:id/done', requireBridge, (req, res) => {
+    const r = bridgeRequest(req, res);
+    if (!r) return;
+    try {
+      if (!complete(r.id, String(req.body?.note ?? ''))) return void res.status(409).json({ error: 'O pedido não está em edição.' });
+      res.json({ ok: true });
+    } catch (err) {
+      if (err instanceof UserError) return void res.status(400).json({ error: err.message });
+      throw err;
+    }
+  });
+
+  api.post('/bridge/requests/:id/fail', requireBridge, (req, res) => {
+    const r = bridgeRequest(req, res);
+    if (!r) return;
+    if (!fail(r.id, String(req.body?.error ?? ''))) return void res.status(409).json({ error: 'O pedido já terminou.' });
+    res.json({ ok: true });
   });
 
   api.use((_req, res) => void res.status(404).json({ error: 'Rota não encontrada.' }));

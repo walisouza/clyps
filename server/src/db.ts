@@ -87,6 +87,35 @@ create table if not exists posts (
 create index if not exists posts_due_idx on posts (status, scheduled_at);
 create index if not exists posts_clip_idx on posts (clip_id);
 
+-- Estúdio: pedidos de edição avançada feitos pelo Claude nos apps conectados (Adobe, Magnific…).
+create table if not exists studio_requests (
+  id text primary key,
+  user_id text not null references users (id) on delete cascade,
+  clip_id text not null references clips (id) on delete cascade,
+  operations text not null default '[]',
+  instructions text not null default '',
+  status text not null default 'pending',
+  note text,
+  error text,
+  created_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  claimed_at text,
+  completed_at text
+);
+create index if not exists studio_requests_clip_idx on studio_requests (clip_id, created_at);
+create index if not exists studio_requests_queue_idx on studio_requests (status, created_at);
+
+create table if not exists studio_results (
+  id text primary key,
+  request_id text not null references studio_requests (id) on delete cascade,
+  user_id text not null references users (id) on delete cascade,
+  file_path text not null,
+  mime text not null,
+  label text not null default '',
+  size integer not null default 0,
+  created_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+create index if not exists studio_results_request_idx on studio_results (request_id);
+
 create table if not exists credit_ledger (
   id integer primary key autoincrement,
   user_id text not null references users (id) on delete cascade,

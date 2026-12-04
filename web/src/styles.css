@@ -291,3 +291,59 @@ h2 .badge { margin-left: 8px; vertical-align: middle; }
 .trend-body { padding: 14px 16px 16px; display: grid; gap: 8px; justify-items: start; }
 .trend-body h3 { margin: 0; font-size: 20px; line-height: 1.15; }
 .trend.niche { box-shadow: 4px 4px 0 var(--cut); }
+
+/* Estúdio: edição avançada feita pelo Claude nos apps conectados.
+   Segue a estética do Pulso (azul, cantos arredondados, Arial), por isso tudo fica dentro de .pulso-theme. */
+.pulso-theme {
+  --p-bg: #f5f8fd; --p-ink: #17233a; --p-blue: #2463eb; --p-blue-soft: #eaf0ff; --p-line: #dde6f3; --p-muted: #64748b;
+  font-family: Arial, Helvetica, sans-serif; color: var(--p-ink);
+}
+.pulso-theme .muted { color: var(--p-muted); }
+.pulso-theme strong { font-weight: 600; }
+.pulso-kicker { font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #3866bc; }
+
+.studio-btn { font-family: Arial, Helvetica, sans-serif; border: 1px solid #dce6fa; background: #eaf0ff; color: #2463eb; border-radius: 999px; font-weight: 600; padding: 6px 12px; }
+.studio-btn:hover { border-color: #2463eb; background: #e0e9ff; }
+
+/* Página /estudio */
+.studio-page h1 { font-size: clamp(34px, 4vw, 52px); font-weight: 500; letter-spacing: -2px; line-height: 1.1; margin: 14px 0 10px; }
+.studio-page h1 span { color: var(--p-blue); }
+.studio-page .page-head p { font-size: 14px; line-height: 1.7; max-width: 560px; }
+.studio-page .card { background: #fff; border: 1px solid var(--p-line); border-radius: 18px; box-shadow: none; padding: 24px 26px; }
+.studio-page .card:hover { border-color: #80a4d9; box-shadow: 0 6px 20px #4c6f9e0d; }
+.studio-page .card h3 { font-size: 20px; font-weight: 500; letter-spacing: -0.5px; margin: 0; }
+.studio-page .card .row { justify-content: space-between; }
+.studio-page .link { color: var(--p-blue); text-decoration: none; font-weight: 600; }
+.studio-page .notice-box { background: #e8f1ff; color: #20569c; border: 0; border-radius: 10px; }
+
+/* Modal */
+.studio-modal.modal { background: #fff; border: 1px solid #e5e8ec; border-radius: 22px; box-shadow: 0 30px 100px #202a3622; padding: 26px 28px; }
+.studio-modal h2 { font-family: Arial, Helvetica, sans-serif; font-size: 22px; font-weight: 500; letter-spacing: -0.6px; text-transform: none; color: var(--p-ink); }
+.studio-modal .modal-head .link { color: var(--p-muted); text-decoration: none; }
+.studio-modal .field, .studio-modal legend { font-size: 12px; font-weight: 600; color: var(--p-ink); }
+.studio-ops { display: grid; gap: 8px; }
+.studio-modal .target { border: 1px solid var(--p-line); border-radius: 12px; box-shadow: none; background: #fff; font-weight: 400; padding: 12px 14px; transition: border-color .15s, background .15s; }
+.studio-modal .target:hover { border-color: #80a4d9; }
+.studio-modal .target.on { border-color: var(--p-blue); background: var(--p-blue-soft); box-shadow: 0 0 0 3px #2463eb16; }
+.studio-modal .target input { accent-color: var(--p-blue); margin-top: 3px; }
+.studio-op { align-items: flex-start; }
+.studio-modal textarea { font-family: inherit; border: 1px solid #dbe3ef; border-radius: 11px; padding: 13px 14px; background: #fff; }
+.studio-modal textarea:focus { outline: none; border-color: var(--p-blue); box-shadow: 0 0 0 3px #2463eb16; }
+.studio-modal .primary { font-family: inherit; background: var(--p-blue); border: 0; color: #fff; border-radius: 12px; box-shadow: none; padding: 14px 18px; font-size: 13px; font-weight: 600; }
+.studio-modal .primary:hover:not(:disabled) { background: #1d55d0; transform: none; }
+.studio-modal .notice-box { background: #e8f1ff; color: #20569c; border: 0; border-radius: 10px; }
+.studio-modal .error { color: #9d3030; background: #fff0f0; padding: 10px 12px; border-radius: 8px; }
+
+/* Lista de pedidos (embaixo do clipe e na página) */
+.studio-list { gap: 10px; border-top: 1px solid var(--p-line); }
+.studio-row { display: grid; gap: 6px; background: var(--p-bg); border: 1px solid var(--p-line); border-radius: 12px; padding: 10px 12px; }
+.studio-row p { margin: 0; }
+.studio-row .link { color: var(--p-blue); text-decoration: none; font-weight: 600; }
+.studio-dot { color: var(--p-blue); }
+.studio-row.done { background: #f2f8f4; border-color: #d3e8da; }
+.studio-row.done .studio-dot { color: #1f8a4c; }
+.studio-row.failed { background: #fff6f6; border-color: #f1d4d4; }
+.studio-row .chip { font-family: inherit; border: 1px solid #dce6fa; background: #fff; color: var(--p-blue); border-radius: 999px; text-decoration: none; font-weight: 600; }
+.studio-row .chip:hover { border-color: var(--p-blue); }
+.studio-page { background: var(--p-bg); border: 1px solid #e0e8f3; border-radius: 22px; padding: 36px clamp(20px, 4vw, 44px); }
+.studio-row .chip { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

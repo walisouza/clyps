@@ -135,6 +135,14 @@ export const config = {
     return (process.env.PUBLIC_URL ?? '').trim().replace(/\/+$/, '');
   },
 
+  /**
+   * Estúdio: token que o Claude usa na API da ponte (/api/bridge) para pegar os pedidos de edição
+   * avançada e devolver os arquivos. Vazio = ponte desligada. Gere com: openssl rand -hex 32
+   */
+  get bridgeToken() {
+    return secret('BRIDGE_TOKEN');
+  },
+
   maxDurationSeconds: num('MAX_DURATION_SECONDS', 4 * 3600),
   maxUploadBytes: num('MAX_UPLOAD_BYTES', 4 * 1024 ** 3),
   pollIntervalMs: num('POLL_INTERVAL_MS', 3000),

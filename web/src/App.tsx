@@ -8,6 +8,7 @@ import History from './pages/History';
 import JobDetail from './pages/JobDetail';
 import Login from './pages/Login';
 import NewClip from './pages/NewClip';
+import Studio from './pages/Studio';
 import Trends from './pages/Trends';
 
 export function Logo() {
@@ -50,6 +51,7 @@ export default function App() {
           </NavLink>
           <NavLink to="/historico">Histórico</NavLink>
           <NavLink to="/em-alta">Em alta</NavLink>
+          <NavLink to="/estudio">Estúdio</NavLink>
           <NavLink to="/conta">Conta</NavLink>
         </nav>
         <div className="account">
@@ -77,6 +79,7 @@ export default function App() {
           <Route path="/" element={<NewClip features={session.features} />} />
           <Route path="/historico" element={<History />} />
           <Route path="/em-alta" element={<Trends />} />
+          <Route path="/estudio" element={<Studio />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
           <Route path="/clips/:id/editar" element={<ClipEditor />} />
           <Route path="/conta" element={<AccountPage user={user} />} />
