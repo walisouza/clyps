@@ -81,3 +81,9 @@ vignette=PI/4.6, noise=alls=3:allf=t
 7. Informar o custo no `note` do pedido.
 
 O exemplo de referência é o corte "Enquanto você desiste, o inimigo insiste" reeditado neste estilo (pedido de 4/12/2026).
+
+## 7. Template automático no Clyps (sem IA)
+
+O estilo **Pregação** (opção de legenda em "Novo corte" e no editor do clipe) aplica este guia direto no Clyps, com ffmpeg, sem gastar tokens: pausas acima de 0,25 s viram 0,1 s, o corte fica 1,1x, cada jump cut alterna aberto/fechado (zoom 1,4x), legenda em duas camadas palavra por palavra (Archivo Bold / ExtraBold, destaque Playfair Italic vermelho a cada 4 frases), a cor desta página e a trilha pad original (`server/assets/trilha-pregacao.mp3`) com ducking. Código em `server/src/pregacao.ts`; fontes em `server/assets/fonts` (OFL).
+
+O que o template não faz (fica para o Estúdio, com o Claude): escolher a frase-gancho e montar o cartão de abertura, e corrigir palavras erradas da transcrição.

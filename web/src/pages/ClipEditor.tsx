@@ -396,6 +396,7 @@ export default function ClipEditor() {
                     { value: 'karaoke', label: 'Karaokê' },
                     { value: 'bold', label: 'Impacto' },
                     { value: 'minimal', label: 'Discreta' },
+                    { value: 'pregacao', label: 'Pregação' },
                   ]}
                 />
                 <Segmented
