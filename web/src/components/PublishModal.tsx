@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
-import type { Clip, MetaStatus, Network } from '../lib/types';
+import type { Clip, MetaStatus, Network, StudioRequest, StudioResult } from '../lib/types';
 import HashtagChips from './HashtagChips';
 import Segmented from './Segmented';
 
@@ -18,7 +18,31 @@ function nextHour(): Date {
 type Target = { network: Network; pageId: string; label: string };
 
 /** Publicar agora ou agendar o clipe no Instagram e/ou no Facebook. */
-export default function PublishModal({ clip, caption, onClose, onDone }: { clip: Clip; caption: string; onClose: () => void; onDone: () => void }) {
+/** Versões em vídeo do clipe feitas no Estúdio, da mais nova para a mais antiga. */
+function videoVersions(studio: StudioRequest[]): StudioResult[] {
+  return studio
+    .flatMap((r) => r.results)
+    .filter((x) => x.mime.startsWith('video/'))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+/** Padrão: a edição completa (templates) mais recente; sem ela, o clipe original. */
+const preferred = (vs: StudioResult[]) => vs.find((x) => /^edi[cç][aã]o completa/i.test(x.label.trim()))?.id ?? 'original';
+
+export default function PublishModal({
+  clip,
+  caption,
+  studio = [],
+  onClose,
+  onDone,
+}: {
+  clip: Clip;
+  caption: string;
+  studio?: StudioRequest[];
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const versions = videoVersions(studio);
+  const [version, setVersion] = useState<string>(() => preferred(versions));
   const [status, setStatus] = useState<MetaStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -69,7 +93,7 @@ export default function PublishModal({ clip, caption, onClose, onDone }: { clip:
     }
     setBusy(true);
     try {
-      await api.meta.publish(clip.id, { targets: chosen.map(({ network, pageId }) => ({ network, pageId })), caption: text, scheduledAt });
+      await api.meta.publish(clip.id, { targets: chosen.map(({ network, pageId }) => ({ network, pageId })), caption: text, scheduledAt, resultId: version === 'original' ? null : version });
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Não foi possível publicar.');
@@ -114,6 +138,27 @@ export default function PublishModal({ clip, caption, onClose, onDone }: { clip:
                 <p className="muted small">No Facebook este clipe sai como vídeo da Página (Reels lá só em 9:16 e até 90 s).</p>
               )}
             </fieldset>
+
+            {versions.length > 0 && (
+              <fieldset className="field">
+                <legend>Qual vídeo</legend>
+                <div className="target-list">
+                  {versions.map((v) => (
+                    <label key={v.id} className={`target${version === v.id ? ' on' : ''}`}>
+                      <input type="radio" name="version" checked={version === v.id} onChange={() => setVersion(v.id)} />
+                      {v.label || 'Versão do Estúdio'}
+                      <a className="link small" href={api.studio.resultUrl(v.id)} target="_blank" rel="noreferrer">
+                        ver
+                      </a>
+                    </label>
+                  ))}
+                  <label className={`target${version === 'original' ? ' on' : ''}`}>
+                    <input type="radio" name="version" checked={version === 'original'} onChange={() => setVersion('original')} />
+                    Clipe original (legenda simples)
+                  </label>
+                </div>
+              </fieldset>
+            )}
 
             <label className="field">
               Legenda

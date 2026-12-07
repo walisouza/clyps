@@ -105,7 +105,7 @@ export const api = {
     status: () => request<MetaStatus>('/meta/status'),
     connectUrl: '/api/meta/connect',
     disconnect: () => request<{ ok: true }>('/meta', { method: 'DELETE' }),
-    publish: (clipId: string, body: { targets: { network: Network; pageId: string }[]; caption: string; scheduledAt?: string }) =>
+    publish: (clipId: string, body: { targets: { network: Network; pageId: string }[]; caption: string; scheduledAt?: string; resultId?: string | null }) =>
       post<{ posts: Post[] }>(`/clips/${clipId}/posts`, body),
     cancel: (postId: string) => request<{ ok: true }>(`/posts/${postId}`, { method: 'DELETE' }),
     retry: (postId: string) => post<{ ok: true }>(`/posts/${postId}/retry`, {}),

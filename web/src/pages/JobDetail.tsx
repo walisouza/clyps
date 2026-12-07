@@ -36,7 +36,8 @@ function PostRow({ p, onChange }: { p: Post; onChange: () => void }) {
     <li className={`post-row ${p.status}`}>
       <span className={`meta-net ${p.network === 'instagram' ? 'ig' : 'fb'}`}>{p.network === 'instagram' ? 'ig' : 'f'}</span>
       <span>
-        <strong>{POST_STATUS[p.status]}</strong> {p.account && <span>{p.account}</span>} <span className="muted">{when}</span>
+        <strong>{POST_STATUS[p.status]}</strong> {p.account && <span>{p.account}</span>} <span className="muted">{when}</span>{' '}
+        <span className="muted small">· {p.version}</span>
       </span>
       {p.permalink && (
         <a className="link" href={p.permalink} target="_blank" rel="noreferrer">
@@ -268,6 +269,7 @@ export default function JobDetail() {
         <PublishModal
           clip={publishing}
           caption={publishing.post_caption || fallbackCaption(publishing)}
+          studio={studio.filter((r) => r.clipId === publishing.id)}
           onClose={() => setPublishing(null)}
           onDone={() => {
             setPublishing(null);
