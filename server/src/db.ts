@@ -210,6 +210,7 @@ export function db(): Database.Database {
     ensureColumn(conn, 'clips', 'render_error', 'text');
     ensureColumn(conn, 'clips', 'clean_kind', 'text'); // null = clipe antigo, versão limpa já reenquadrada
     ensureColumn(conn, 'clips', 'framing_json', 'text');
+    ensureColumn(conn, 'posts', 'result_id', 'text'); // versão do Estúdio publicada (null = clipe original)
   }
   return conn;
 }

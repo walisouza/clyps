@@ -61,6 +61,6 @@ O catálogo fica em `server/src/studio.ts` (`STUDIO_OPERATIONS`). Para incluir u
 ## Limites honestos
 
 - Os conectores da Adobe rodam na nuvem (Express, Photoshop na nuvem, Podcast, Firefly). Eles não abrem projetos do After Effects nem do Premiere no computador. Para isso, o próximo passo é o Claude controlar esses apps no seu computador (Remote Control ou uso do computador), com o mesmo protocolo da ponte.
-- O resultado não substitui o clipe: ele aparece como arquivo para baixar. "Usar como clipe" (para publicar direto) é a próxima etapa.
+- O resultado não substitui o clipe, mas pode ser publicado: no **Publicar**, o campo "Qual vídeo" lista as versões em vídeo do Estúdio e o clipe original. O padrão é a **Edição completa** mais recente (templates); sem ela, sai o clipe original. A Meta baixa a versão por um link assinado (`/api/public/results/:id/...`), e a lista de publicações mostra qual versão saiu.
 - Ao concluir, o `note` do pedido informa o custo (créditos de apps usados; ffmpeg não tem custo).
 - O Claude processa quando é acionado: pedindo no projeto ("processa o Estúdio") ou por um gatilho agendado que olha a fila.

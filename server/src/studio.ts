@@ -193,6 +193,21 @@ export function getResult(id: string, userId: string): StudioResultRow | undefin
   return db().prepare('select * from studio_results where id = ? and user_id = ?').get(id, userId) as StudioResultRow | undefined;
 }
 
+/** Versões em vídeo do clipe feitas no Estúdio, da mais nova para a mais antiga. */
+export function videoResultsForClip(clipId: string, userId: string): StudioResultRow[] {
+  return db()
+    .prepare(
+      `select x.* from studio_results x join studio_requests r on r.id = x.request_id
+       where r.clip_id = ? and x.user_id = ? and x.mime like 'video/%' order by x.created_at desc`,
+    )
+    .all(clipId, userId) as StudioResultRow[];
+}
+
+/** Versão que vai para a publicação por padrão: a edição completa (templates) mais recente, se houver. */
+export function preferredResult(results: StudioResultRow[]): StudioResultRow | undefined {
+  return results.find((x) => /^edi[cç][aã]o completa/i.test(x.label.trim()));
+}
+
 export function requestJson(r: StudioRequestRow, results: StudioResultRow[]) {
   return {
     id: r.id,

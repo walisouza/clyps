@@ -4,6 +4,7 @@ import path from 'node:path';
 import { config } from './config.js';
 import { db, type ClipRow } from './db.js';
 import { UserError } from './errors.js';
+import { preferredResult, videoResultsForClip } from './studio.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Publicação no Facebook (Reels da Página) e no Instagram (Reels) pela Graph API.
@@ -41,6 +42,7 @@ export type PostRow = {
   origin: string | null;
   created_at: string;
   published_at: string | null;
+  result_id: string | null;
 };
 
 // ── Segredo do servidor: assina os links públicos e criptografa os tokens. ──
@@ -78,6 +80,16 @@ const sign = (clipId: string, exp: number) => createHmac('sha256', key()).update
 export function publicClipPath(clipId: string): string {
   const exp = Math.floor(Date.now() / 1000) + LINK_TTL_S;
   return `/api/public/clips/${clipId}/${exp}/${sign(clipId, exp)}.mp4`;
+}
+
+/** Link público de uma versão do Estúdio (a assinatura cobre o id da versão). */
+export function publicResultPath(resultId: string): string {
+  const exp = Math.floor(Date.now() / 1000) + LINK_TTL_S;
+  return `/api/public/results/${resultId}/${exp}/${sign(`r:${resultId}`, exp)}.mp4`;
+}
+
+export function verifyPublicResult(resultId: string, exp: string, sig: string): boolean {
+  return verifyPublicClip(`r:${resultId}`, exp, sig);
 }
 
 export function verifyPublicClip(clipId: string, exp: string, sig: string): boolean {
@@ -268,6 +280,11 @@ export function accountNames(userId: string): (p: PostRow) => string | null {
   };
 }
 
+function versionLabel(resultId: string): string | null {
+  const r = db().prepare('select label from studio_results where id = ?').get(resultId) as { label: string } | undefined;
+  return r?.label ?? null;
+}
+
 export function postJson(p: PostRow, name?: (p: PostRow) => string | null) {
   return {
     account: name?.(p) ?? null,
@@ -282,19 +299,31 @@ export function postJson(p: PostRow, name?: (p: PostRow) => string | null) {
     error: p.error,
     createdAt: p.created_at,
     publishedAt: p.published_at,
+    resultId: p.result_id ?? null,
+    version: p.result_id ? (versionLabel(p.result_id) ?? 'Versão do Estúdio') : 'Clipe original',
   };
 }
 
 export function createPosts(
   userId: string,
   clip: ClipRow,
-  input: { targets: unknown; caption: unknown; scheduledAt: unknown },
+  input: { targets: unknown; caption: unknown; scheduledAt: unknown; resultId?: unknown },
   origin: string,
 ): PostRow[] {
   if (!config.metaConfigured) throw new UserError('A integração com a Meta não está configurada no servidor.');
   const targets = Array.isArray(input.targets) ? input.targets : [];
   if (!targets.length) throw new UserError('Escolha onde publicar.');
   const caption = typeof input.caption === 'string' ? input.caption.slice(0, MAX_CAPTION) : '';
+  // Qual vídeo sai: sem escolha, a edição completa do Estúdio (templates); 'original' (ou null) = o clipe.
+  const versions = videoResultsForClip(clip.id, userId);
+  let resultId: string | null;
+  if (input.resultId === undefined) resultId = preferredResult(versions)?.id ?? null;
+  else if (input.resultId === null || input.resultId === 'original') resultId = null;
+  else {
+    const v = versions.find((x) => x.id === String(input.resultId));
+    if (!v) throw new UserError('Essa versão do Estúdio não existe mais. Recarregue a página.');
+    resultId = v.id;
+  }
 
   let when = new Date();
   if (input.scheduledAt) {
@@ -330,13 +359,16 @@ export function createPosts(
       origin: config.publicUrl || origin,
       created_at: new Date().toISOString(),
       published_at: null,
+      result_id: resultId,
     });
   }
   const insert = db().prepare(
-    `insert into posts (id, user_id, clip_id, network, page_id, caption, scheduled_at, status, origin, created_at)
-     values (?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?)`,
+    `insert into posts (id, user_id, clip_id, network, page_id, caption, scheduled_at, status, origin, created_at, result_id)
+     values (?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?)`,
   );
-  db().transaction(() => rows.forEach((r) => insert.run(r.id, r.user_id, r.clip_id, r.network, r.page_id, r.caption, r.scheduled_at, r.origin, r.created_at)))();
+  db().transaction(() =>
+    rows.forEach((r) => insert.run(r.id, r.user_id, r.clip_id, r.network, r.page_id, r.caption, r.scheduled_at, r.origin, r.created_at, r.result_id)),
+  )();
   void runDuePosts();
   return rows;
 }
@@ -432,11 +464,17 @@ async function publishPost(post: PostRow): Promise<void> {
   const clip = db().prepare('select * from clips where id = ?').get(post.clip_id) as ClipRow | undefined;
   const acc = db().prepare('select * from meta_accounts where user_id = ? and page_id = ?').get(post.user_id, post.page_id) as MetaAccountRow | undefined;
   if (!clip || !existsSync(clip.file_path)) throw new UserError('O arquivo do clipe não está mais no servidor.');
+  let path_ = publicClipPath(clip.id);
+  if (post.result_id) {
+    const r = db().prepare('select file_path from studio_results where id = ?').get(post.result_id) as { file_path: string } | undefined;
+    if (!r || !existsSync(r.file_path)) throw new UserError('A versão do Estúdio escolhida não está mais no servidor.');
+    path_ = publicResultPath(post.result_id);
+  }
   if (!acc) throw new UserError('Esta conta foi desconectada do Clyps.');
   const token = unseal(acc.page_token);
   const origin = config.publicUrl || post.origin;
   if (!origin) throw new UserError('O servidor não sabe o próprio endereço público (PUBLIC_URL no .env).');
-  const videoUrl = `${origin}${publicClipPath(clip.id)}`;
+  const videoUrl = `${origin}${path_}`;
   const r =
     post.network === 'instagram'
       ? await publishInstagram(acc, token, videoUrl, post.caption)

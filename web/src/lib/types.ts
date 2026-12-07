@@ -171,6 +171,8 @@ export type Post = {
   error: string | null;
   createdAt: string;
   publishedAt: string | null;
+  resultId: string | null;
+  version: string;
 };
 export type MetaAccount = {
   pageId: string;

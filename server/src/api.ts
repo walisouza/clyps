@@ -25,7 +25,7 @@ import {
 } from './studio.js';
 import { enqueueAuto, isAutomatic } from './studio-auto.js';
 import {
-  accountNames, createPosts, disconnect, finishLogin, listAccounts, loginUrl, postJson, publicClipPath, runDuePosts, verifyPublicClip, type PostRow,
+  accountNames, createPosts, disconnect, finishLogin, listAccounts, loginUrl, postJson, publicClipPath, runDuePosts, verifyPublicClip, verifyPublicResult, type PostRow,
 } from './meta.js';
 
 type AuthedRequest = Request & { user: User };
@@ -475,6 +475,17 @@ export function createApp() {
     if (!clip || !existsSync(clip.file_path)) return void res.status(404).json({ error: 'Link inválido ou expirado.' });
     res.setHeader('Cache-Control', 'no-store');
     res.sendFile(clip.file_path, { headers: { 'Content-Type': 'video/mp4' } });
+  });
+
+  // ── Link público e temporário de uma versão do Estúdio (publicar a edição com templates). ──
+  api.get('/public/results/:id/:exp/:sig.mp4', (req, res) => {
+    const { id, exp, sig } = req.params;
+    const r = verifyPublicResult(id, exp, sig)
+      ? (db().prepare(`select file_path, mime from studio_results where id = ? and mime like 'video/%'`).get(id) as { file_path: string; mime: string } | undefined)
+      : undefined;
+    if (!r || !existsSync(r.file_path)) return void res.status(404).json({ error: 'Link inválido ou expirado.' });
+    res.setHeader('Cache-Control', 'no-store');
+    res.sendFile(r.file_path, { headers: { 'Content-Type': r.mime } });
   });
 
   // ── Trend Scanner ──
