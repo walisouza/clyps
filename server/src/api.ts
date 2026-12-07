@@ -809,7 +809,17 @@ export function createApp() {
   app.get(['/exclusao-de-dados', '/data-deletion'], legal(deletionPage));
 
   if (existsSync(path.join(config.webDir, 'index.html'))) {
-    app.use(express.static(config.webDir, { index: false, maxAge: '1h' }));
+    // App instalável: o service worker e o manifesto não podem ficar presos em cache, senão o app não atualiza.
+    express.static.mime.define({ 'application/manifest+json': ['webmanifest'] });
+    app.use(
+      express.static(config.webDir, {
+        index: false,
+        maxAge: '1h',
+        setHeaders: (res, file) => {
+          if (/[\\/](sw\.js|manifest\.webmanifest)$/.test(file)) res.setHeader('Cache-Control', 'no-cache');
+        },
+      }),
+    );
     app.get('*', (_req, res) => res.sendFile(path.join(config.webDir, 'index.html')));
   } else {
     app.get('*', (_req, res) => void res.status(503).send('Build do app web não encontrado (rode "npm run build" em web/).'));

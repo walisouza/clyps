@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Logo } from "../App";
+import InstallButton from "../components/InstallButton";
 import { api, type User } from "../lib/api";
 
 export default function Login({
@@ -48,6 +49,9 @@ export default function Login({
           reenquadrado e legendado, pronto para postar.
         </p>
         <small>Cortes · Legendas · Publicação · Estúdio com Adobe</small>
+        <div className="auth-install">
+          <InstallButton />
+        </div>
       </section>
       <section className="auth-panel">
         <form className="auth-card" onSubmit={submit}>

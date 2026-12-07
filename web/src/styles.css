@@ -393,3 +393,20 @@ h2 .badge { margin-left: 8px; vertical-align: middle; }
 }
 .field.checkbox { display: flex; align-items: center; gap: 8px; flex-direction: row; }
 .field.checkbox input { width: auto; }
+
+/* App instalável */
+.install-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line); background: var(--cut-soft); color: var(--cut);
+  border-radius: 999px; padding: 7px 13px; font: 700 12px var(--display); cursor: pointer; white-space: nowrap;
+}
+.install-btn:hover { border-color: var(--line-strong); }
+.auth-install { margin-top: 18px; }
+.install-steps { display: grid; gap: 12px; padding-left: 20px; margin: 18px 0 4px; line-height: 1.5; }
+
+/* Aberto como app (tela cheia): respeita o entalhe e a barra do celular. */
+@media (display-mode: standalone) {
+  .topbar { padding-top: calc(14px + env(safe-area-inset-top)); }
+  .page { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .auth-story { padding-top: calc(25px + env(safe-area-inset-top)); }
+}
