@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#17233A"/>
+  <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
+    <text x="98" y="345" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="330" letter-spacing="-8" fill="#ffffff">c</text>
+    <circle cx="358" cy="311" r="44" fill="#2463EB"/>
+  </g>
+</svg>

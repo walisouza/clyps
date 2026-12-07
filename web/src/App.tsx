@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import InstallButton from './components/InstallButton';
 import { api, type User } from './lib/api';
 import type { Features } from './lib/types';
 import AccountPage from './pages/Account';
@@ -55,6 +56,7 @@ export default function App() {
           <NavLink to="/conta">Conta</NavLink>
         </nav>
         <div className="account">
+          <InstallButton />
           <span className="muted mono">{user.email}</span>
           <button className="link" onClick={logout}>
             Sair

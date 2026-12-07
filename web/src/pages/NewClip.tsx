@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import CookiesPanel from '../components/CookiesPanel';
 import LinkPreview from '../components/LinkPreview';
 import Segmented from '../components/Segmented';
 import { api } from '../lib/api';
+import { sharedLink } from '../lib/pwa';
 import type { Features, JobOptions } from '../lib/types';
 
 const DEFAULTS: JobOptions = {
@@ -25,8 +26,10 @@ const ACCEPTED = ['video/mp4', 'video/quicktime', 'video/webm'];
 
 export default function NewClip({ features }: { features?: Features }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [source, setSource] = useState<'url' | 'upload'>('url');
-  const [url, setUrl] = useState('');
+  // Link que chegou pelo "Compartilhar" do celular, com o Clyps instalado.
+  const [url, setUrl] = useState(() => sharedLink(location.search) ?? '');
   const [file, setFile] = useState<File | null>(null);
   const [opts, setOpts] = useState<JobOptions>(DEFAULTS);
   const [busy, setBusy] = useState<string | null>(null);
@@ -36,6 +39,10 @@ export default function NewClip({ features }: { features?: Features }) {
   const [lastStyle, setLastStyle] = useState<Exclude<JobOptions['captionStyle'], 'none'>>('karaoke');
 
   const set = <K extends keyof JobOptions>(key: K, value: JobOptions[K]) => setOpts((o) => ({ ...o, [key]: value }));
+
+  useEffect(() => {
+    if (location.search && sharedLink(location.search)) navigate('/', { replace: true });
+  }, [location.search, navigate]);
 
   // Começa com a legenda/template que o usuário salvou como padrão no editor.
   useEffect(() => {
