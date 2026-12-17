@@ -2,7 +2,7 @@ import { rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { clipAudioFilter, passthroughAudioFilter } from './audio.js';
 import { buildAss } from './captions.js';
-import { burnPregacao, isTemplate } from './pregacao.js';
+import { burnPregacao, isTemplate, type BurnExtra } from './pregacao.js';
 import { config } from './config.js';
 import { framingFilter, targetSize, type CleanKind, type Framing } from './framing.js';
 import { audioChannels, burnFromClean, outputSize, probe, renderClip, type Probe } from './media.js';
@@ -74,6 +74,8 @@ export async function finalizeFromClean(input: {
   out: string;
   /** Título do corte: vira o gancho de abertura nos templates. */
   title?: string;
+  /** Só para os modelos (server/src/modelos.ts): cor, legenda e efeitos extras em cima do template base. */
+  extra?: BurnExtra;
 }): Promise<{ transcript: string }> {
   const clipWords = wordsIn(input.words, input.start, input.end);
   const tmp = `${input.out}.tmp.mp4`;
@@ -111,6 +113,7 @@ export async function finalizeFromClean(input: {
         autoColor: input.captions.autoColor,
         behind: input.captions.behind,
         title: input.title,
+        extra: input.extra,
         writeAss: (p, c) => writeFile(p, c),
       });
       await rename(tmp, input.out);

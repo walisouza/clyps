@@ -143,11 +143,12 @@ export default function JobDetail() {
   const running = job.status === 'queued' || job.status === 'processing';
 
   return (
-    <div className="stack">
+    <div className="stack pulso-theme pulso-page">
       <div className="page-head">
         <Link to="/historico" className="link">
-          ← Histórico
+          ← Projetos
         </Link>
+        <span className="pulso-kicker">PROJETO</span>
         <h1>{job.title || job.source_url || 'Vídeo enviado'}</h1>
         <p className="mono muted">
           <span className={`badge ${job.status}`}>{STATUS_LABEL[job.status]}</span>
@@ -242,6 +243,11 @@ export default function JobDetail() {
                     <button type="button" className="chip strong" onClick={() => setPublishing(c)}>
                       Publicar
                     </button>
+                  )}
+                  {c.editable && !c.rerendering && (
+                    <Link to={`/modelos?job=${job.id}&clip=${c.id}`} className="chip studio-btn modelos-btn" title="Aplicar um modelo (cor, texto, ritmo) com um clique, sem IA">
+                      Modelos
+                    </Link>
                   )}
                   {!c.rerendering && (
                     <button type="button" className="chip studio-btn" onClick={() => setStudioClip(c)} title="Edição avançada feita pelo Claude (Adobe e ffmpeg)">

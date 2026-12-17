@@ -108,14 +108,23 @@ export type EditorData = {
     version: number;
     rerendering: boolean;
     aspect: string;
+    position: number;
+    total: number;
   };
   clean: { startMs: number; endMs: number };
   captions: CaptionSettings;
   framing: Framing;
   cleanKind: CleanKind;
   segments: Segment[];
+  /** Texto de cada trecho já com o dicionário pessoal aplicado. */
+  suggested: string[];
+  dictionary: Record<string, string>;
+  /** Palavras-chave escolhidas à mão (null = automáticas). */
+  keywords: string[] | null;
   words: Word[];
 };
+
+export type KeywordChip = { form: string; label: string; auto: boolean; count: number };
 
 export type VideoPreview = {
   title: string;
@@ -197,4 +206,30 @@ export type TrendsData = {
   nicheError: string | null;
   refreshing: boolean;
 };
+export type EstiloEmAlta = { modeloId: string; nome: string; categoria: ModeloCategoria; motivo: string; previewUrl: string; previewPronto: boolean };
+export type EstilosData = { atualizadoEm: string | null; estilos: EstiloEmAlta[] };
+export type Gancho = { tipo: string; texto: string };
+export type GanchosData = { atualizadoEm: string | null; ganchos: Gancho[] };
 export type HashtagSuggestion = { tag: string; reason: 'em alta' | 'nicho em alta' | 'nicho' };
+
+export type ModeloCategoria = 'cor' | 'texto' | 'ritmo' | 'formato' | 'igreja' | 'meus';
+
+export type Modelo = {
+  id: string;
+  nome: string;
+  categoria: ModeloCategoria;
+  descricao: string;
+  emAlta: boolean;
+  /** Os "Meus modelos" não têm prévia em imagem. */
+  previewUrl: string | null;
+  /** Estilo da legenda, nos "Meus modelos". */
+  style?: string;
+  /** A prévia já foi gerada (a primeira vez leva alguns segundos por modelo). */
+  previewPronto: boolean;
+};
+
+export type AplicarModeloResult = {
+  queued: number;
+  modelos: { clipId: string; modeloId: string; nome: string }[];
+  skipped: { clipId: string; motivo: string }[];
+};

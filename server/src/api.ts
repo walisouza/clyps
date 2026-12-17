@@ -1,7 +1,8 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream, existsSync } from 'node:fs';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, rename, rm } from 'node:fs/promises';
+import { run } from './exec.js';
 import net from 'node:net';
 import path from 'node:path';
 import { pipeline as pipe } from 'node:stream/promises';
@@ -14,16 +15,21 @@ import { MAX_COOKIES_BYTES, cookiesPath, cookiesStatus, looksLikeNetscapeCookies
 import { db, requeueJob, type ClipRow, type JobRow } from './db.js';
 import { ytInfo, type VideoInfo } from './media.js';
 import { clipsDir } from './pipeline.js';
-import { editorData, isEditable, saveEdit } from './editor.js';
+import { editorData, isEditable, keywordsData, saveEdit } from './editor.js';
+import { addPair, getDictionary, removePair } from './dictionary.js';
+import { createMeu, deleteMeu, listMeus, meuConfig, renameMeu } from './meus-modelos.js';
 import { UserError } from './errors.js';
 import { normalizeOptions, normalizeCaptions } from './types.js';
 import { deletionPage, privacyPage, termsPage } from './legal.js';
 import { getTrends, suggestHashtags } from './trends.js';
+import { estilosEmAlta, ganchos, modeloEmAlta } from './trends-dados.js';
 import {
   RESULT_TYPES, STUDIO_OPERATIONS, bridgeConfigured, bridgeList, cancelRequest, checkBridgeToken, claim, complete, createRequest, fail,
   getRequest, getResult, listForClip, listForJob, listForUser, requestJson, resultsFor, retryRequest, saveResult,
 } from './studio.js';
 import { enqueueAuto, isAutomatic } from './studio-auto.js';
+import { CATEGORIAS, getModelo, MODELOS } from './modelos.js';
+import { aplicarModelos, previewFor, previewReady, scanModelos, warmPreviews } from './modelos-run.js';
 import {
   accountNames, createPosts, disconnect, finishLogin, listAccounts, loginUrl, postJson, publicClipPath, runDuePosts, verifyPublicClip, verifyPublicResult, type PostRow,
 } from './meta.js';
@@ -220,6 +226,19 @@ export function createApp() {
     const captions = req.body?.captions === null ? null : normalizeCaptions(req.body?.captions);
     db().prepare('update users set caption_defaults = ? where id = ?').run(captions ? JSON.stringify(captions) : null, (req as AuthedRequest).user.id);
     res.json({ captions });
+  });
+
+  // ── Dicionário pessoal (Jesús → Jesus): vale no editor e nos Modelos, não nos cortes automáticos ──
+  api.get('/account/dictionary', requireAuth, (req, res) => {
+    res.json({ dictionary: getDictionary((req as AuthedRequest).user.id) });
+  });
+  api.post('/account/dictionary', requireAuth, (req, res) => {
+    const dict = addPair((req as AuthedRequest).user.id, req.body?.from, req.body?.to);
+    if (!dict) return void res.status(400).json({ error: 'Informe uma palavra e a correção (uma palavra cada, diferentes entre si).' });
+    res.json({ dictionary: dict });
+  });
+  api.delete('/account/dictionary/:from', requireAuth, (req, res) => {
+    res.json({ dictionary: removePair((req as AuthedRequest).user.id, req.params.from) });
   });
 
   // ── Conta ──
@@ -449,6 +468,7 @@ export function createApp() {
     if (job.status === 'processing') return void res.status(409).json({ error: 'Aguarde o processamento terminar para apagar.' });
     db().prepare('delete from jobs where id = ?').run(job.id);
     await rm(clipsDir(job.id), { recursive: true, force: true });
+    await rm(path.join(config.dataDir, 'thumbs', `${job.id}.jpg`), { force: true });
     if (job.upload_path) await rm(job.upload_path, { force: true });
     res.json({ ok: true });
   });
@@ -491,6 +511,50 @@ export function createApp() {
   // ── Trend Scanner ──
   api.get('/trends', requireAuth, async (req, res) => {
     res.json(await getTrends(req.query.refresh === '1'));
+  });
+
+  api.get('/trends/estilos', requireAuth, (_req, res) => {
+    const uid = (_req as AuthedRequest).user.id;
+    const e = estilosEmAlta();
+    const lista = e.definido ? e.estilos : MODELOS.filter((m) => m.emAlta).map((m) => ({ modeloId: m.id, motivo: m.descricao }));
+    warmPreviews(uid);
+    res.json({
+      atualizadoEm: e.atualizadoEm,
+      estilos: lista.flatMap((x) => {
+        const m = getModelo(x.modeloId);
+        return m
+          ? [{ modeloId: m.id, nome: m.nome, categoria: m.categoria, motivo: x.motivo, previewUrl: `/api/modelos/${m.id}/preview.jpg`, previewPronto: previewReady(m, uid) }]
+          : [];
+      }),
+    });
+  });
+
+  api.get('/trends/ganchos', requireAuth, (_req, res) => {
+    res.json(ganchos());
+  });
+
+  // Miniatura do vídeo (um quadro do primeiro corte), guardada em disco.
+  api.get('/jobs/:id/thumb.jpg', requireAuth, async (req, res) => {
+    const user = (req as AuthedRequest).user;
+    const job = db().prepare('select id from jobs where id = ? and user_id = ?').get(req.params.id, user.id) as { id: string } | undefined;
+    if (!job) return void res.status(404).json({ error: 'Corte não encontrado.' });
+    const clip = db().prepare('select file_path from clips where job_id = ? and file_path is not null order by idx limit 1').get(job.id) as { file_path: string } | undefined;
+    if (!clip || !existsSync(clip.file_path)) return void res.status(404).json({ error: 'Sem miniatura.' });
+    try {
+      const dir = path.join(config.dataDir, 'thumbs');
+      await mkdir(dir, { recursive: true });
+      const out = path.join(dir, `${job.id}.jpg`);
+      if (!existsSync(out)) {
+        const tmp = `${out}.${process.pid}.tmp.jpg`;
+        await run('ffmpeg', ['-y', '-v', 'error', '-ss', '1', '-i', clip.file_path, '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', tmp], 30_000);
+        await rename(tmp, out);
+      }
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      res.sendFile(out, { headers: { 'Content-Type': 'image/jpeg' } });
+    } catch (err) {
+      console.error('[miniatura]', String((err as Error)?.message ?? err).slice(0, 200));
+      res.status(404).json({ error: 'Sem miniatura.' });
+    }
   });
 
   api.get('/trends/hashtags', requireAuth, async (req, res) => {
@@ -600,7 +664,14 @@ export function createApp() {
         error: 'Este clipe foi gerado antes do editor existir. Crie o corte de novo para poder editar.',
       });
     }
-    res.json(editorData(clip));
+    res.json(editorData(clip, user.id));
+  });
+
+  api.get('/clips/:id/keywords', requireAuth, (req, res) => {
+    const user = (req as AuthedRequest).user;
+    const clip = db().prepare('select * from clips where id = ? and user_id = ?').get(req.params.id, user.id) as ClipRow | undefined;
+    if (!clip) return void res.status(404).json({ error: 'Clipe não encontrado.' });
+    res.json(keywordsData(clip, user.id));
   });
 
   api.put('/clips/:id/editor', requireAuth, (req, res) => {
@@ -618,6 +689,7 @@ export function createApp() {
         captions: b.captions,
         texts: Array.isArray(b.texts) ? b.texts.slice(0, 5000) : undefined,
         framing: b.framing,
+        keywords: b.keywords === null ? null : Array.isArray(b.keywords) ? b.keywords.slice(0, 200) : undefined,
       });
       res.json({ ok: true });
     } catch (err) {
@@ -678,6 +750,7 @@ export function createApp() {
     if (!retryRequest(req.params.id, (req as AuthedRequest).user.id)) {
       return void res.status(409).json({ error: 'Só dá para tentar de novo um pedido que falhou.' });
     }
+    scanModelos(); // se for um modelo, volta para a fila local
     res.json({ ok: true });
   });
 
@@ -687,6 +760,91 @@ export function createApp() {
     res.setHeader('Cache-Control', 'private, max-age=3600');
     if (req.query.download) res.download(r.file_path, `${slug(r.label)}${path.extname(r.file_path)}`);
     else res.sendFile(r.file_path, { headers: { 'Content-Type': r.mime } });
+  });
+
+  // ── Modelos: um clique, sem IA (ffmpeg local) ──
+  api.get('/modelos', requireAuth, (req, res) => {
+    const uid = (req as AuthedRequest).user.id;
+    warmPreviews(uid);
+    res.json({
+      categorias: [...CATEGORIAS, { id: 'meus', nome: 'Meus modelos' }],
+      modelos: [
+        ...MODELOS.map((m) => ({
+          id: m.id,
+          nome: m.nome,
+          categoria: m.categoria,
+          descricao: m.descricao,
+          emAlta: modeloEmAlta(m.id, m.emAlta),
+          previewUrl: `/api/modelos/${m.id}/preview.jpg`,
+          previewPronto: previewReady(m, uid),
+        })),
+        ...listMeus(uid).map((r) => ({
+          id: `meu:${r.id}`,
+          nome: r.nome,
+          categoria: 'meus',
+          descricao: 'Modelo salvo por você no editor: legenda, cor e tamanho.',
+          emAlta: false,
+          previewUrl: null,
+          previewPronto: true,
+          style: meuConfig(r).style,
+        })),
+      ],
+    });
+  });
+
+  // ── Meus modelos (salvos pelo editor) ──
+  api.get('/meus-modelos', requireAuth, (req, res) => {
+    res.json({ modelos: listMeus((req as AuthedRequest).user.id).map((r) => ({ id: `meu:${r.id}`, nome: r.nome, config: meuConfig(r) })) });
+  });
+  api.post('/meus-modelos', requireAuth, (req, res) => {
+    try {
+      const r = createMeu((req as AuthedRequest).user.id, req.body?.nome, req.body?.config);
+      res.status(201).json({ id: `meu:${r.id}`, nome: r.nome, config: meuConfig(r) });
+    } catch (err) {
+      if (err instanceof UserError) return void res.status(400).json({ error: err.message });
+      throw err;
+    }
+  });
+  api.put('/meus-modelos/:id', requireAuth, (req, res) => {
+    try {
+      const r = renameMeu((req as AuthedRequest).user.id, req.params.id, req.body?.nome);
+      res.json({ id: `meu:${r.id}`, nome: r.nome, config: meuConfig(r) });
+    } catch (err) {
+      if (err instanceof UserError) return void res.status(400).json({ error: err.message });
+      throw err;
+    }
+  });
+  api.delete('/meus-modelos/:id', requireAuth, (req, res) => {
+    if (!deleteMeu((req as AuthedRequest).user.id, req.params.id)) return void res.status(404).json({ error: 'Modelo não encontrado.' });
+    res.json({ ok: true });
+  });
+
+  api.get('/modelos/:id/preview.jpg', requireAuth, async (req, res) => {
+    const m = getModelo(req.params.id);
+    if (!m) return void res.status(404).json({ error: 'Modelo não encontrado.' });
+    try {
+      const file = await previewFor(m, (req as AuthedRequest).user.id);
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      res.sendFile(file, { headers: { 'Content-Type': 'image/jpeg' } });
+    } catch (err) {
+      console.error(`[prévia ${m.id}]`, String((err as Error)?.message ?? err).slice(0, 300));
+      res.status(502).json({ error: 'Não foi possível gerar a prévia.' });
+    }
+  });
+
+  api.post('/modelos/aplicar', requireAuth, (req, res) => {
+    try {
+      const r = aplicarModelos((req as AuthedRequest).user.id, req.body ?? {});
+      res.status(r.requests.length ? 201 : 400).json({
+        queued: r.requests.length,
+        modelos: r.modelos,
+        skipped: r.skipped,
+        ...(r.requests.length ? {} : { error: r.skipped[0]?.motivo ?? 'Nada para aplicar.' }),
+      });
+    } catch (err) {
+      if (err instanceof UserError) return void res.status(400).json({ error: err.message });
+      throw err;
+    }
   });
 
   // ── Ponte: API que o Claude usa (Authorization: Bearer BRIDGE_TOKEN) ──

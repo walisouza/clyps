@@ -1,5 +1,5 @@
 import type { Framing } from './framing';
-import type { CaptionSettings, Clip, EditorData, Features, Job, JobOptions, HashtagSuggestion, MetaStatus, Network, Post, StudioOperation, StudioRequest, TrendsData, VideoPreview } from './types';
+import type { AplicarModeloResult, EstilosData, GanchosData, CaptionSettings, Clip, EditorData, Features, KeywordChip, Job, JobOptions, HashtagSuggestion, MetaStatus, Modelo, ModeloCategoria, Network, Post, StudioOperation, StudioRequest, TrendsData, VideoPreview } from './types';
 
 export type User = { id: string; email: string; credits: number; isAdmin: boolean };
 
@@ -85,10 +85,24 @@ export const api = {
       captions: CaptionSettings;
       texts: string[];
       framing: Framing;
+      /** Lista = escolha manual; null = voltar às automáticas; ausente = não muda. */
+      keywords?: string[] | null;
     },
   ) => request<{ ok: true }>(`/clips/${clipId}/editor`, { method: 'PUT', body: JSON.stringify(body) }),
 
+  getKeywords: (clipId: string) => request<{ chips: KeywordChip[]; manual: string[] | null }>(`/clips/${clipId}/keywords`),
+  dictionary: {
+    add: (from: string, to: string) => post<{ dictionary: Record<string, string> }>('/account/dictionary', { from, to }),
+    remove: (from: string) => request<{ dictionary: Record<string, string> }>(`/account/dictionary/${encodeURIComponent(from)}`, { method: 'DELETE' }),
+  },
+  meusModelos: {
+    create: (nome: string, config: CaptionSettings) => post<{ id: string; nome: string }>('/meus-modelos', { nome, config }),
+    remove: (id: string) => request<{ ok: true }>(`/meus-modelos/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  },
+
   trends: (refresh = false) => request<TrendsData>(`/trends${refresh ? '?refresh=1' : ''}`),
+  trendsEstilos: () => request<EstilosData>('/trends/estilos'),
+  trendsGanchos: () => request<GanchosData>('/trends/ganchos'),
   hashtags: (clipId: string) => request<{ hashtags: HashtagSuggestion[] }>(`/trends/hashtags?clipId=${encodeURIComponent(clipId)}`),
 
   studio: {
@@ -99,6 +113,11 @@ export const api = {
     cancel: (id: string) => request<{ ok: true }>(`/studio/${id}`, { method: 'DELETE' }),
     retry: (id: string) => post<{ ok: true }>(`/studio/${id}/retry`, {}),
     resultUrl: (id: string, download = false) => `/api/studio/results/${id}/file${download ? '?download=1' : ''}`,
+  },
+
+  modelos: {
+    list: () => request<{ categorias: { id: ModeloCategoria; nome: string }[]; modelos: Modelo[] }>('/modelos'),
+    aplicar: (body: { modeloId: string; clipIds?: string[]; jobId?: string }) => post<AplicarModeloResult>('/modelos/aplicar', body),
   },
 
   meta: {

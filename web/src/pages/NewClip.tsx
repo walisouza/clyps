@@ -92,8 +92,9 @@ export default function NewClip({ features }: { features?: Features }) {
   }
 
   return (
-    <form className="stack" onSubmit={submit}>
+    <form className="stack pulso-theme pulso-page" onSubmit={submit}>
       <div className="page-head">
+        <span className="pulso-kicker">COMECE POR AQUI</span>
         <h1>Novo corte</h1>
         <p className="muted">
           Envie um vídeo com fala. A IA transcreve, escolhe os melhores trechos e entrega os clipes já no formato e com

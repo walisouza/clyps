@@ -18,6 +18,7 @@ const LABEL: Record<string, string> = {
   nitidez: 'Mais nitidez',
   capa: 'Capa',
   livre: 'Pedido livre',
+  modelo: 'Modelo',
 };
 
 const kb = (n: number) => (n > 1024 ** 2 ? `${(n / 1024 ** 2).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
@@ -49,7 +50,7 @@ export default function StudioList({ requests, onChange }: { requests: StudioReq
         <li key={r.id} className={`studio-row ${r.status}`}>
           <div className="post-row">
             <span className="studio-dot" aria-hidden="true">✦</span>
-            <strong>{STATUS[r.status]}</strong>
+            <strong>{r.operations.includes('modelo') && (r.status === 'pending' || r.status === 'working') ? 'Aplicando o modelo…' : STATUS[r.status]}</strong>
             <span className="muted">{r.operations.map((o) => LABEL[o] ?? o).join(' · ')}</span>
             {r.status === 'pending' && (
               <button type="button" className="link" disabled={busy === r.id} onClick={() => act(r.id, () => api.studio.cancel(r.id))}>

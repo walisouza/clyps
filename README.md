@@ -57,6 +57,8 @@ cd web && npm install && npm run dev                   # app em :5173 (proxy par
 cd server && npm run smoke                             # testa só a renderização
 ```
 
+Os modelos (cor, texto, ritmo) estão descritos em [docs/MODELOS.md](docs/MODELOS.md).
+
 ## Opções de um job
 
 | Opção | Valores |

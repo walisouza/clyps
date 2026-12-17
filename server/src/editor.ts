@@ -2,7 +2,9 @@ import { existsSync } from 'node:fs';
 import { db, type ClipRow } from './db.js';
 import { UserError } from './errors.js';
 import { defaultFraming, normalizeFraming, type CleanKind, type Framing } from './framing.js';
-import { finalizeFromClean, transcriptOf } from './render.js';
+import { fixText, getDictionary } from './dictionary.js';
+import { bare, keywordCandidates, parseKeywordChoice } from './keywords.js';
+import { finalizeFromClean, transcriptOf, wordsIn } from './render.js';
 import { normalizeCaptions, type Aspect, type CaptionSettings, type Layout, type Word } from './types.js';
 
 export type Segment = { start: number; end: number; text: string };
@@ -101,6 +103,8 @@ export type EditInput = {
   captions?: unknown;
   texts?: string[];
   framing?: unknown;
+  /** Palavras-chave escolhidas: lista = manual, null = voltar ao automático, ausente = não muda. */
+  keywords?: unknown;
 };
 
 /** Valida e grava a edição; a re-renderização vai para a fila. */
@@ -132,13 +136,19 @@ export function saveEdit(clip: ClipRow, input: EditInput): void {
   if (cleanKindOf(clip) === 'framed' || clip.aspect === 'original') framing = { ...framing, layout: 'fill' as Layout };
   const post = typeof input.postCaption === 'string' ? input.postCaption.slice(0, 2200) : clip.post_caption;
 
+  let keywordsJson = clip.keywords_json;
+  if (input.keywords === null) keywordsJson = null;
+  else if (Array.isArray(input.keywords)) {
+    keywordsJson = JSON.stringify([...new Set(input.keywords.map((k) => bare(String(k))).filter(Boolean))].slice(0, 200));
+  }
+
   db()
     .prepare(
       `update clips set start_ms = ?, end_ms = ?, title = ?, post_caption = ?, words_json = ?, captions_json = ?,
-         framing_json = ?, rerendering = 1, render_error = null
+         framing_json = ?, keywords_json = ?, rerendering = 1, render_error = null
        where id = ?`,
     )
-    .run(startMs, endMs, title, post, JSON.stringify(words), JSON.stringify(captions), JSON.stringify(framing), clip.id);
+    .run(startMs, endMs, title, post, JSON.stringify(words), JSON.stringify(captions), JSON.stringify(framing), keywordsJson, clip.id);
   enqueue(clip.id);
 }
 
@@ -198,9 +208,21 @@ export function resumePendingRerenders(): void {
   pending.forEach((p) => enqueue(p.id));
 }
 
-/** Dados que a tela de edição precisa. */
-export function editorData(clip: ClipRow) {
+/** Palavras-chave do corte para o editor: candidatas (as automáticas vêm marcadas) e a escolha manual, se houver. */
+export function keywordsData(clip: ClipRow, userId: string) {
+  const dict = getDictionary(userId);
+  const inRange = wordsIn(clipWords(clip), clip.start_ms / 1000, clip.end_ms / 1000).map((w) => ({ ...w, word: fixText(w.word, dict) }));
+  return { chips: keywordCandidates(inRange), manual: parseKeywordChoice(clip.keywords_json) };
+}
+
+/** Dados que a tela de edição precisa. `userId` traz o dicionário pessoal: os textos sugeridos já vêm corrigidos. */
+export function editorData(clip: ClipRow, userId: string) {
   const words = clipWords(clip);
+  const dict = getDictionary(userId);
+  const segments = segmentsOf(words);
+  const place = db()
+    .prepare('select (select count(*) from clips where job_id = ? and idx <= ?) as n, (select count(*) from clips where job_id = ?) as total')
+    .get(clip.job_id, clip.idx, clip.job_id) as { n: number; total: number };
   return {
     clip: {
       id: clip.id,
@@ -212,12 +234,19 @@ export function editorData(clip: ClipRow) {
       version: clip.version,
       rerendering: Boolean(clip.rerendering),
       aspect: clip.aspect,
+      /** Posição entre os cortes do vídeo ('corte n de total'). */
+      position: place.n,
+      total: place.total,
     },
     clean: { startMs: clip.clean_start_ms, endMs: clip.clean_end_ms },
     captions: clipCaptions(clip),
     framing: clipFraming(clip),
     cleanKind: cleanKindOf(clip),
-    segments: segmentsOf(words),
+    segments,
+    /** Texto de cada trecho já com o dicionário pessoal aplicado (o que o editor mostra ao abrir). */
+    suggested: segments.map((sg) => fixText(sg.text, dict)),
+    dictionary: dict,
+    keywords: parseKeywordChoice(clip.keywords_json),
     words,
   };
 }
