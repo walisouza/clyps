@@ -1,5 +1,5 @@
 import type { Framing } from './framing';
-import type { AplicarModeloResult, CaptionSettings, Clip, EditorData, Features, KeywordChip, Job, JobOptions, HashtagSuggestion, MetaStatus, Modelo, ModeloCategoria, Network, Post, StudioOperation, StudioRequest, TrendsData, VideoPreview } from './types';
+import type { AplicarModeloResult, EstilosData, GanchosData, CaptionSettings, Clip, EditorData, Features, KeywordChip, Job, JobOptions, HashtagSuggestion, MetaStatus, Modelo, ModeloCategoria, Network, Post, StudioOperation, StudioRequest, TrendsData, VideoPreview } from './types';
 
 export type User = { id: string; email: string; credits: number; isAdmin: boolean };
 
@@ -101,6 +101,8 @@ export const api = {
   },
 
   trends: (refresh = false) => request<TrendsData>(`/trends${refresh ? '?refresh=1' : ''}`),
+  trendsEstilos: () => request<EstilosData>('/trends/estilos'),
+  trendsGanchos: () => request<GanchosData>('/trends/ganchos'),
   hashtags: (clipId: string) => request<{ hashtags: HashtagSuggestion[] }>(`/trends/hashtags?clipId=${encodeURIComponent(clipId)}`),
 
   studio: {

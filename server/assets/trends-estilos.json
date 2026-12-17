@@ -1,0 +1,11 @@
+{
+  "atualizadoEm": "2026-12-01",
+  "estilos": [
+    { "modeloId": "pb-palavra-cor", "motivo": "O preto e branco com uma palavra colorida virou assinatura de edição cinematográfica e prende o olhar no que importa." },
+    { "modeloId": "so-texto", "motivo": "Muita gente assiste sem som: texto forte na tela entrega a mensagem mesmo no mudo." },
+    { "modeloId": "palavra-gigante", "motivo": "Uma palavra gigante a cada poucos segundos dá ritmo e faz a frase central ficar na memória." },
+    { "modeloId": "zoom-punch", "motivo": "Zoom curto na batida da fala: edição rápida, no ritmo do beat, segura a atenção até o fim." },
+    { "modeloId": "cinema-letterbox", "motivo": "Barras de cinema e cor de filme dão cara de produção grande a um vídeo simples." },
+    { "modeloId": "glitch", "motivo": "Glitch e transições rápidas marcam as viradas do vídeo e combinam com cortes curtos." }
+  ]
+}

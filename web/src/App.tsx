@@ -126,7 +126,7 @@ export default function App() {
           app reiniciado.
         </div>
       )}
-      <main className={editing ? 'ed-host' : `page${pathname.startsWith('/modelos') ? ' wide' : ''}`}>
+      <main className={editing ? 'ed-host' : `page${(pathname.startsWith('/modelos') || pathname.startsWith('/em-alta') || pathname.startsWith('/historico')) ? ' wide' : ''}`}>
         <Routes>
           <Route path="/" element={<NewClip features={session.features} />} />
           <Route path="/modelos" element={<Modelos />} />

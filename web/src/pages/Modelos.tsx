@@ -40,6 +40,7 @@ export default function Modelos() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string; jobId?: string; skipped?: string[] } | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
+  const abriu = useRef(false);
 
   // Catálogo (e, enquanto faltam prévias, de novo a cada poucos segundos).
   useEffect(() => {
@@ -50,6 +51,15 @@ export default function Modelos() {
         const r = await api.modelos.list();
         if (!alive) return;
         setModelos(r.modelos);
+        // /modelos?modelo=<id>: abre direto o modal de aplicar (vindo de Trends).
+        const wanted = params.get('modelo');
+        if (wanted && !abriu.current) {
+          const m = r.modelos.find((x) => x.id === wanted);
+          if (m) {
+            abriu.current = true;
+            setModal(m);
+          }
+        }
         if (r.modelos.some((m) => !m.previewPronto)) timer = setTimeout(load, 4000);
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : 'Erro ao carregar os modelos.');

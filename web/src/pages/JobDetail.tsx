@@ -143,11 +143,12 @@ export default function JobDetail() {
   const running = job.status === 'queued' || job.status === 'processing';
 
   return (
-    <div className="stack">
+    <div className="stack pulso-theme pulso-page">
       <div className="page-head">
         <Link to="/historico" className="link">
-          ← Histórico
+          ← Projetos
         </Link>
+        <span className="pulso-kicker">PROJETO</span>
         <h1>{job.title || job.source_url || 'Vídeo enviado'}</h1>
         <p className="mono muted">
           <span className={`badge ${job.status}`}>{STATUS_LABEL[job.status]}</span>

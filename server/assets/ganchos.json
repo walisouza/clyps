@@ -1,0 +1,20 @@
+{
+  "atualizadoEm": "2026-12-01",
+  "ganchos": [
+    { "tipo": "pergunta", "texto": "Você sabia que Deus já respondeu a oração que você ainda está fazendo?" },
+    { "tipo": "pergunta", "texto": "E se o que você chama de problema for o começo do seu milagre?" },
+    { "tipo": "contraste", "texto": "Todo mundo pede mais fé. Poucos pedem mais obediência." },
+    { "tipo": "contraste", "texto": "Você não está atrasado. Você está sendo preparado." },
+    { "tipo": "numero", "texto": "3 sinais de que Deus está te levando para outro nível." },
+    { "tipo": "numero", "texto": "Em 30 segundos, uma palavra que pode mudar o seu dia." },
+    { "tipo": "numero", "texto": "7 palavras na Bíblia que vencem a ansiedade." },
+    { "tipo": "promessa", "texto": "Fique até o fim: o que você vai ouvir agora é para você." },
+    { "tipo": "promessa", "texto": "Essa palavra vai tirar o peso que você carrega hoje." },
+    { "tipo": "pare", "texto": "Pare de pedir a Deus o que Ele já te entregou." },
+    { "tipo": "pare", "texto": "Pare de rolar a tela: Deus quer falar com você agora." },
+    { "tipo": "pare", "texto": "Pare de se culpar por algo que a graça já resolveu." },
+    { "tipo": "segredo", "texto": "Ninguém te contou isso sobre o silêncio de Deus." },
+    { "tipo": "segredo", "texto": "O erro que quase todo mundo comete quando ora." },
+    { "tipo": "pergunta", "texto": "O que você faria se tivesse certeza de que Deus está com você?" }
+  ]
+}

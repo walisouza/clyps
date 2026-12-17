@@ -206,6 +206,10 @@ export type TrendsData = {
   nicheError: string | null;
   refreshing: boolean;
 };
+export type EstiloEmAlta = { modeloId: string; nome: string; categoria: ModeloCategoria; motivo: string; previewUrl: string; previewPronto: boolean };
+export type EstilosData = { atualizadoEm: string | null; estilos: EstiloEmAlta[] };
+export type Gancho = { tipo: string; texto: string };
+export type GanchosData = { atualizadoEm: string | null; ganchos: Gancho[] };
 export type HashtagSuggestion = { tag: string; reason: 'em alta' | 'nicho em alta' | 'nicho' };
 
 export type ModeloCategoria = 'cor' | 'texto' | 'ritmo' | 'formato' | 'igreja' | 'meus';

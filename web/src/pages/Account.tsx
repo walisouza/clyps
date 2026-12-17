@@ -190,8 +190,9 @@ function Users({ me }: { me: User }) {
 
 export default function AccountPage({ user }: { user: User }) {
   return (
-    <div className="stack">
+    <div className="stack pulso-theme pulso-page">
       <div className="page-head">
+        <span className="pulso-kicker">SEU PERFIL E SUAS REDES</span>
         <h1>Conta</h1>
         <p className="muted mono">{user.email}</p>
       </div>

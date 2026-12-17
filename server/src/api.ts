@@ -1,7 +1,8 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream, existsSync } from 'node:fs';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, rename, rm } from 'node:fs/promises';
+import { run } from './exec.js';
 import net from 'node:net';
 import path from 'node:path';
 import { pipeline as pipe } from 'node:stream/promises';
@@ -21,6 +22,7 @@ import { UserError } from './errors.js';
 import { normalizeOptions, normalizeCaptions } from './types.js';
 import { deletionPage, privacyPage, termsPage } from './legal.js';
 import { getTrends, suggestHashtags } from './trends.js';
+import { estilosEmAlta, ganchos, modeloEmAlta } from './trends-dados.js';
 import {
   RESULT_TYPES, STUDIO_OPERATIONS, bridgeConfigured, bridgeList, cancelRequest, checkBridgeToken, claim, complete, createRequest, fail,
   getRequest, getResult, listForClip, listForJob, listForUser, requestJson, resultsFor, retryRequest, saveResult,
@@ -466,6 +468,7 @@ export function createApp() {
     if (job.status === 'processing') return void res.status(409).json({ error: 'Aguarde o processamento terminar para apagar.' });
     db().prepare('delete from jobs where id = ?').run(job.id);
     await rm(clipsDir(job.id), { recursive: true, force: true });
+    await rm(path.join(config.dataDir, 'thumbs', `${job.id}.jpg`), { force: true });
     if (job.upload_path) await rm(job.upload_path, { force: true });
     res.json({ ok: true });
   });
@@ -508,6 +511,50 @@ export function createApp() {
   // ── Trend Scanner ──
   api.get('/trends', requireAuth, async (req, res) => {
     res.json(await getTrends(req.query.refresh === '1'));
+  });
+
+  api.get('/trends/estilos', requireAuth, (_req, res) => {
+    const uid = (_req as AuthedRequest).user.id;
+    const e = estilosEmAlta();
+    const lista = e.definido ? e.estilos : MODELOS.filter((m) => m.emAlta).map((m) => ({ modeloId: m.id, motivo: m.descricao }));
+    warmPreviews(uid);
+    res.json({
+      atualizadoEm: e.atualizadoEm,
+      estilos: lista.flatMap((x) => {
+        const m = getModelo(x.modeloId);
+        return m
+          ? [{ modeloId: m.id, nome: m.nome, categoria: m.categoria, motivo: x.motivo, previewUrl: `/api/modelos/${m.id}/preview.jpg`, previewPronto: previewReady(m, uid) }]
+          : [];
+      }),
+    });
+  });
+
+  api.get('/trends/ganchos', requireAuth, (_req, res) => {
+    res.json(ganchos());
+  });
+
+  // Miniatura do vídeo (um quadro do primeiro corte), guardada em disco.
+  api.get('/jobs/:id/thumb.jpg', requireAuth, async (req, res) => {
+    const user = (req as AuthedRequest).user;
+    const job = db().prepare('select id from jobs where id = ? and user_id = ?').get(req.params.id, user.id) as { id: string } | undefined;
+    if (!job) return void res.status(404).json({ error: 'Corte não encontrado.' });
+    const clip = db().prepare('select file_path from clips where job_id = ? and file_path is not null order by idx limit 1').get(job.id) as { file_path: string } | undefined;
+    if (!clip || !existsSync(clip.file_path)) return void res.status(404).json({ error: 'Sem miniatura.' });
+    try {
+      const dir = path.join(config.dataDir, 'thumbs');
+      await mkdir(dir, { recursive: true });
+      const out = path.join(dir, `${job.id}.jpg`);
+      if (!existsSync(out)) {
+        const tmp = `${out}.${process.pid}.tmp.jpg`;
+        await run('ffmpeg', ['-y', '-v', 'error', '-ss', '1', '-i', clip.file_path, '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', tmp], 30_000);
+        await rename(tmp, out);
+      }
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      res.sendFile(out, { headers: { 'Content-Type': 'image/jpeg' } });
+    } catch (err) {
+      console.error('[miniatura]', String((err as Error)?.message ?? err).slice(0, 200));
+      res.status(404).json({ error: 'Sem miniatura.' });
+    }
   });
 
   api.get('/trends/hashtags', requireAuth, async (req, res) => {
@@ -727,7 +774,7 @@ export function createApp() {
           nome: m.nome,
           categoria: m.categoria,
           descricao: m.descricao,
-          emAlta: m.emAlta,
+          emAlta: modeloEmAlta(m.id, m.emAlta),
           previewUrl: `/api/modelos/${m.id}/preview.jpg`,
           previewPronto: previewReady(m, uid),
         })),

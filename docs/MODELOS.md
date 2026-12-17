@@ -63,3 +63,35 @@ Pares "errado → certo" em `users.dictionary` (JSON), criados pelo botão "Semp
 ### Prévias do editor
 
 A cor no player é um filtro CSS aproximado (`web/src/pages/editor/preview.ts`): serve só de referência; o LUT, a vinheta e o grão de verdade saem do servidor ao salvar. A zona segura (Reels, TikTok, Shorts) é um overlay opcional com valores aproximados.
+
+## Aba Trends (fase 3)
+
+A página `/em-alta` (`web/src/pages/Trends.tsx`) tem seis blocos: estilos em alta, assuntos do Google, nicho, ideias de gancho e formatos que funcionam. Os dados editáveis ficam em `server/assets/` e são relidos quando o arquivo muda, sem reiniciar o servidor (`server/src/trends-dados.ts`).
+
+### trends-estilos.json
+
+```json
+{ "atualizadoEm": "2026-12-01", "estilos": [ { "modeloId": "zoom-punch", "motivo": "Frase curta de por que está em alta." } ] }
+```
+
+- `modeloId` é o `id` de uma receita de `server/src/modelos.ts`; ids que não existem são ignorados.
+- A ordem do arquivo é a ordem na página. `atualizadoEm` (AAAA-MM-DD) aparece como "Atualizado em …".
+- O JSON tem prioridade: quando tem ao menos um estilo válido, só esses modelos ganham o selo EM ALTA (inclusive na página Modelos e no filtro "Em alta"); o `emAlta` das receitas só vale se o arquivo estiver vazio ou inválido.
+- "Aplicar" leva a `/modelos?modelo=<id>`, que abre o modal de aplicar daquele modelo.
+- API: `GET /api/trends/estilos`.
+
+### ganchos.json
+
+```json
+{ "atualizadoEm": "2026-12-01", "ganchos": [ { "tipo": "pergunta", "texto": "Frase para os 3 primeiros segundos." } ] }
+```
+
+Tipos usados: pergunta, contraste, numero, promessa, pare, segredo (o tipo é só o rótulo do card). API: `GET /api/trends/ganchos`. Os cards copiam o texto com um toque.
+
+### Gancho a partir de um assunto
+
+O botão "Usar como gancho" dos assuntos do Google e do nicho monta a frase no navegador, sem IA, sorteando uma de 8 frases-modelo em `web/src/lib/ganchos.ts` (`{assunto}` é trocado pelo título). Para mudar as frases, edite a lista `FRASES` nesse arquivo.
+
+### Projetos
+
+`GET /api/jobs/:id/thumb.jpg` gera (ffmpeg) e guarda em `DATA_DIR/thumbs` um quadro do primeiro corte, usado na grade da página Projetos.
