@@ -108,14 +108,23 @@ export type EditorData = {
     version: number;
     rerendering: boolean;
     aspect: string;
+    position: number;
+    total: number;
   };
   clean: { startMs: number; endMs: number };
   captions: CaptionSettings;
   framing: Framing;
   cleanKind: CleanKind;
   segments: Segment[];
+  /** Texto de cada trecho já com o dicionário pessoal aplicado. */
+  suggested: string[];
+  dictionary: Record<string, string>;
+  /** Palavras-chave escolhidas à mão (null = automáticas). */
+  keywords: string[] | null;
   words: Word[];
 };
+
+export type KeywordChip = { form: string; label: string; auto: boolean; count: number };
 
 export type VideoPreview = {
   title: string;
@@ -199,7 +208,7 @@ export type TrendsData = {
 };
 export type HashtagSuggestion = { tag: string; reason: 'em alta' | 'nicho em alta' | 'nicho' };
 
-export type ModeloCategoria = 'cor' | 'texto' | 'ritmo' | 'formato' | 'igreja';
+export type ModeloCategoria = 'cor' | 'texto' | 'ritmo' | 'formato' | 'igreja' | 'meus';
 
 export type Modelo = {
   id: string;
@@ -207,7 +216,10 @@ export type Modelo = {
   categoria: ModeloCategoria;
   descricao: string;
   emAlta: boolean;
-  previewUrl: string;
+  /** Os "Meus modelos" não têm prévia em imagem. */
+  previewUrl: string | null;
+  /** Estilo da legenda, nos "Meus modelos". */
+  style?: string;
   /** A prévia já foi gerada (a primeira vez leva alguns segundos por modelo). */
   previewPronto: boolean;
 };

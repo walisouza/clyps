@@ -35,7 +35,7 @@ const NICHE = new Set(
   ).split(' '),
 );
 
-const bare = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+export const bare = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const isUpperStart = (w: string) => /^\p{Lu}/u.test(w.trim().replace(/^[^\p{L}]+/u, ''));
 const endsSentence = (w: string) => /[.!?…]["”')\]]*$/.test(w.trim());
 
@@ -46,11 +46,8 @@ export type KeywordOptions = {
   maxGap?: number;
 };
 
-/** Índices (em `words`) das palavras-chave. */
-export function pickKeywords(words: Word[], opts: KeywordOptions = {}): Set<number> {
-  const minGap = opts.minGap ?? 2.2;
-  const maxGap = opts.maxGap ?? 4;
-  const forms = words.map((w) => bare(w.word));
+/** Pontuação de cada palavra como palavra-chave (0 = nunca). */
+function scoreWords(words: Word[], forms: string[]): number[] {
   const count = new Map<string, number>();
   for (const f of forms) if (f) count.set(f, (count.get(f) ?? 0) + 1);
 
@@ -69,6 +66,15 @@ export function pickKeywords(words: Word[], opts: KeywordOptions = {}): Set<numb
     if (/[!]/.test(w.word)) s += 0.5;
     return s;
   });
+  return score;
+}
+
+/** Índices (em `words`) das palavras-chave. */
+export function pickKeywords(words: Word[], opts: KeywordOptions = {}): Set<number> {
+  const minGap = opts.minGap ?? 2.2;
+  const maxGap = opts.maxGap ?? 4;
+  const forms = words.map((w) => bare(w.word));
+  const score = scoreWords(words, forms);
 
   const picked: number[] = [];
   const far = (i: number, gap: number) => picked.every((j) => Math.abs(words[j].start - words[i].start) >= gap);
@@ -104,4 +110,51 @@ export function pickKeywords(words: Word[], opts: KeywordOptions = {}): Set<numb
     }
   }
   return new Set(picked);
+}
+
+export type KeywordChip = { form: string; label: string; auto: boolean; count: number };
+
+/**
+ * Palavras que o editor oferece como chips: as escolhidas automaticamente (`auto`) e outras candidatas
+ * (não são conectivos, 4+ letras), uma por palavra, na ordem em que aparecem.
+ */
+export function keywordCandidates(words: Word[]): KeywordChip[] {
+  const forms = words.map((w) => bare(w.word));
+  const score = scoreWords(words, forms);
+  const auto = new Set([...pickKeywords(words)].map((i) => forms[i]));
+  const out = new Map<string, KeywordChip>();
+  words.forEach((w, i) => {
+    const f = forms[i];
+    if (!f) return;
+    const cur = out.get(f);
+    if (cur) {
+      cur.count++;
+      return;
+    }
+    if (!auto.has(f) && score[i] < 0.9) return;
+    out.set(f, { form: f, label: w.word.trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''), auto: auto.has(f), count: 1 });
+  });
+  return [...out.values()].slice(0, 80);
+}
+
+/** Escolha manual (formas das palavras, em minúsculas) ou, sem ela, a automática. Manual vale para todas as ocorrências. */
+export function resolveKeywords(words: Word[], manual?: string[] | null, opts: KeywordOptions = {}): Set<number> {
+  if (!manual) return pickKeywords(words, opts);
+  const chosen = new Set(manual);
+  const out = new Set<number>();
+  words.forEach((w, i) => {
+    if (chosen.has(bare(w.word))) out.add(i);
+  });
+  return out;
+}
+
+/** Lê a escolha guardada no corte (`clips.keywords_json`): lista de formas, ou null = automático. */
+export function parseKeywordChoice(json: string | null | undefined): string[] | null {
+  if (!json) return null;
+  try {
+    const v = JSON.parse(json);
+    return Array.isArray(v) ? v.map((x) => bare(String(x))).filter(Boolean).slice(0, 200) : null;
+  } catch {
+    return null;
+  }
 }

@@ -1,4 +1,4 @@
-import { pickKeywords } from './keywords.js';
+import { resolveKeywords } from './keywords.js';
 import { assTime, clean, type BurnCtx, type BurnExtra, type TemplateId } from './pregacao.js';
 import type { CaptionSettings, CaptionSize, Word } from './types.js';
 
@@ -15,6 +15,8 @@ import type { CaptionSettings, CaptionSize, Word } from './types.js';
  */
 
 export type Categoria = 'cor' | 'texto' | 'ritmo' | 'formato' | 'igreja';
+/** Categoria dos modelos que o usuário salvou (server/src/meus-modelos.ts); não existe em MODELOS. */
+export const CATEGORIA_MEUS = 'meus';
 export type Efeito = 'zoom' | 'flash' | 'glitch';
 
 export type LegendaModelo = {
@@ -204,11 +206,11 @@ const fitSize = (text: string, size: number, maxW: number, em: number) => {
 };
 
 /** Legenda ASS de um modelo, nos tempos do vídeo final (ctx.words). */
-export function buildModelAss(ctx: BurnCtx, m: Modelo, title: string | undefined, scale: number): string {
+export function buildModelAss(ctx: BurnCtx, m: Modelo, title: string | undefined, scale: number, keywords?: string[] | null): string {
   const L = m.legenda!;
   const { width: W, height: H } = ctx;
   const k = Math.min(2, Math.max(0.5, scale)) * (L.tamanho ?? 1);
-  const keys = pickKeywords(ctx.words);
+  const keys = resolveKeywords(ctx.words, keywords);
   const accent = L.destaque ? assColor(L.destaque) : null;
   const items: Item[] = ctx.words
     .map((w, i) => ({ w, key: keys.has(i), text: clean(w.word) }))
@@ -324,17 +326,17 @@ function podcastBox(W: number, H: number) {
 const f2 = (n: number) => n.toFixed(2);
 
 /** Instantes de corte do ritmo; sem cortes suficientes, usa as palavras-chave. */
-function beatTimes(ctx: BurnCtx, minCuts: number): number[] {
+function beatTimes(ctx: BurnCtx, minCuts: number, keywords?: string[] | null): number[] {
   if (ctx.cutTimes.length >= minCuts) return ctx.cutTimes;
-  const keys = [...pickKeywords(ctx.words)].map((i) => ctx.words[i].start);
+  const keys = [...resolveKeywords(ctx.words, keywords)].map((i) => ctx.words[i].start);
   return [...ctx.cutTimes, ...keys].sort((a, b) => a - b);
 }
 
-export function efeitosFilter(efeitos: Efeito[], ctx: BurnCtx): string {
+export function efeitosFilter(efeitos: Efeito[], ctx: BurnCtx, keywords?: string[] | null): string {
   const { width: W, height: H } = ctx;
   const out: string[] = [];
   if (efeitos.includes('zoom')) {
-    const times = [...pickKeywords(ctx.words)].map((i) => ctx.words[i].start).sort((a, b) => a - b).slice(0, 60);
+    const times = [...resolveKeywords(ctx.words, keywords)].map((i) => ctx.words[i].start).sort((a, b) => a - b).slice(0, 60);
     if (times.length) {
       // 1,12x de repente em cada palavra-chave, voltando a 1x em ~0,4 s.
       const terms = times.map((a) => `between(t,${f2(a)},${f2(a + 0.4)})*pow(1-(t-${f2(a)})/0.4,2)`).join('+');
@@ -343,13 +345,13 @@ export function efeitosFilter(efeitos: Efeito[], ctx: BurnCtx): string {
     }
   }
   if (efeitos.includes('flash')) {
-    const times = beatTimes(ctx, 3).slice(0, 60);
+    const times = beatTimes(ctx, 3, keywords).slice(0, 60);
     if (times.length) {
       out.push(`drawbox=x=0:y=0:w=iw:h=ih:c=white@0.6:t=fill:enable='${times.map((a) => `between(t,${f2(a)},${f2(a + 0.09)})`).join('+')}'`);
     }
   }
   if (efeitos.includes('glitch')) {
-    const times = beatTimes(ctx, 99).slice(0, 60);
+    const times = beatTimes(ctx, 99, keywords).slice(0, 60);
     if (times.length) {
       const en = times.map((a) => `between(t,${f2(a)},${f2(a + 0.16)})`).join('+');
       out.push(`rgbashift=rh=-18:bh=18:gv=7:enable='${en}'`, `noise=alls=38:allf=t+u:enable='${en}'`);
@@ -361,11 +363,11 @@ export function efeitosFilter(efeitos: Efeito[], ctx: BurnCtx): string {
 // ── Montagem do render ──
 
 /** Ajustes extras do render (cor, legenda, fundo e efeitos) para o burnPregacao. */
-export function modeloExtra(m: Modelo, opts: { title?: string; scale?: number } = {}): BurnExtra | undefined {
+export function modeloExtra(m: Modelo, opts: { title?: string; scale?: number; /** Palavras-chave escolhidas no editor; sem isso, as automáticas. */ keywords?: string[] | null } = {}): BurnExtra | undefined {
   const extra: BurnExtra = { music: m.musica ?? false };
   if (m.filtro) extra.grade = m.filtro;
   if (m.grao !== undefined) extra.grain = m.grao;
-  if (m.legenda) extra.ass = (ctx) => buildModelAss(ctx, m, opts.title, opts.scale ?? 1);
+  if (m.legenda) extra.ass = (ctx) => buildModelAss(ctx, m, opts.title, opts.scale ?? 1, opts.keywords);
   if (m.fundo === 'gradiente') extra.background = { c0: '0x06122f', c1: '0x1b46b8' };
   if (m.fundo === 'desfoque') {
     extra.compose = (ctx) =>
@@ -381,7 +383,7 @@ export function modeloExtra(m: Modelo, opts: { title?: string; scale?: number } 
       );
     };
   }
-  if (m.efeitos?.length) extra.effects = (ctx) => efeitosFilter(m.efeitos!, ctx);
+  if (m.efeitos?.length) extra.effects = (ctx) => efeitosFilter(m.efeitos!, ctx, opts.keywords);
   return extra;
 }
 

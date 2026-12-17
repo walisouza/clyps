@@ -13,8 +13,9 @@ const CHIPS: { id: Filtro; label: string }[] = [
   { id: 'ritmo', label: 'Ritmo' },
   { id: 'formato', label: 'Formato' },
   { id: 'igreja', label: 'Igreja' },
+  { id: 'meus', label: 'Meus modelos' },
 ];
-const CAT_LABEL: Record<ModeloCategoria, string> = { cor: 'Cor', texto: 'Texto', ritmo: 'Ritmo', formato: 'Formato', igreja: 'Igreja' };
+const CAT_LABEL: Record<ModeloCategoria, string> = { cor: 'Cor', texto: 'Texto', ritmo: 'Ritmo', formato: 'Formato', igreja: 'Igreja', meus: 'Meu modelo' };
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const jobName = (j: Job) => j.title || j.source_url || 'Vídeo enviado';
@@ -136,6 +137,16 @@ export default function Modelos() {
     }
   }
 
+  async function apagar(m: Modelo) {
+    if (!window.confirm(`Apagar o modelo “${m.nome}”?`)) return;
+    try {
+      await api.meusModelos.remove(m.id);
+      setModelos((l) => l?.filter((x) => x.id !== m.id) ?? null);
+    } catch (e) {
+      show({ kind: 'err', text: e instanceof Error ? e.message : 'Não foi possível apagar o modelo.' });
+    }
+  }
+
   function aplicar(m: Modelo) {
     if (all && jobId) void send({ modeloId: m.id, clipIds: editable.map((c) => c.id) }, jobId);
     else setModal(m);
@@ -228,12 +239,24 @@ export default function Modelos() {
 
       {error && <p className="error">{error}</p>}
       {!modelos && !error && <p className="muted">Carregando…</p>}
-      {modelos && lista.length === 0 && <p className="card muted">Nenhum modelo encontrado.</p>}
+      {modelos && lista.length === 0 && (
+        <p className="card muted">
+          {filtro === 'meus'
+            ? 'Você ainda não salvou nenhum modelo. No editor de um corte, ajuste legenda e cor e clique em “Salvar como modelo”.'
+            : 'Nenhum modelo encontrado.'}
+        </p>
+      )}
       <div className="modelos-grid">
         {lista.map((m) => (
           <article key={m.id} className="modelo-card">
-            <div className={`modelo-thumb${m.previewPronto ? '' : ' loading'}`}>
-              {m.previewPronto ? <img src={m.previewUrl} alt={`Prévia do modelo ${m.nome}`} loading="lazy" /> : <span className="modelo-wait">Gerando prévia…</span>}
+            <div className={`modelo-thumb${m.categoria === 'meus' ? ' meu' : m.previewPronto ? '' : ' loading'}`}>
+              {m.previewPronto && m.previewUrl ? (
+                <img src={m.previewUrl} alt={`Prévia do modelo ${m.nome}`} loading="lazy" />
+              ) : m.categoria === 'meus' ? (
+                <span className="modelo-wait">Seu modelo<br />estilo {m.style ?? 'salvo'}</span>
+              ) : (
+                <span className="modelo-wait">Gerando prévia…</span>
+              )}
               {m.emAlta && <span className="modelo-hot">EM ALTA</span>}
             </div>
             <div className="modelo-body">
@@ -242,6 +265,11 @@ export default function Modelos() {
               <button type="button" className="primary modelo-apply" disabled={busy} onClick={() => aplicar(m)}>
                 Aplicar
               </button>
+              {m.categoria === 'meus' && (
+                <button type="button" className="link muted small" onClick={() => void apagar(m)}>
+                  Apagar
+                </button>
+              )}
             </div>
           </article>
         ))}

@@ -8,7 +8,9 @@ import { clipCaptions, clipFraming, clipWords, cleanKindOf, isEditable } from '.
 import { UserError } from './errors.js';
 import { run } from './exec.js';
 import { defaultFraming, framingFilter } from './framing.js';
-import { pickKeywords } from './keywords.js';
+import { getDictionary, fixWords, type Dictionary } from './dictionary.js';
+import { parseKeywordChoice, pickKeywords } from './keywords.js';
+import { getMeu, MEU_PREFIX, meuCaptions, type MeuModeloRow } from './meus-modelos.js';
 import { getModelo, MODELOS, modeloCaptions, modeloExtra, type Modelo } from './modelos.js';
 import { probe } from './media.js';
 import { clipsDir } from './pipeline.js';
@@ -62,9 +64,9 @@ async function drain(): Promise<void> {
   }
 }
 
-/** Gera o vídeo do corte com o modelo. `out` é o mp4 final. */
-export async function renderModelo(m: Modelo, clip: ClipRow, out: string): Promise<void> {
-  const words = clipWords(clip);
+/** Gera o vídeo do corte com o modelo. `out` é o mp4 final. O dicionário pessoal e as palavras-chave do corte valem aqui. */
+export async function renderModelo(m: Modelo, clip: ClipRow, out: string, dict: Dictionary = {}): Promise<void> {
+  const words = fixWords(clipWords(clip), dict);
   if (!words.length) throw new UserError('Este corte não tem fala transcrita para o modelo usar.');
   const igreja = m.categoria === 'igreja';
   await finalizeFromClean({
@@ -80,7 +82,26 @@ export async function renderModelo(m: Modelo, clip: ClipRow, out: string): Promi
     cleanKind: cleanKindOf(clip),
     framing: clipFraming(clip),
     out,
-    extra: modeloExtra(m, { title: clip.title }),
+    extra: modeloExtra(m, { title: clip.title, keywords: parseKeywordChoice(clip.keywords_json) }),
+  });
+}
+
+/** Aplica um "meu modelo" (combinação de legenda e cor salva no editor) ao corte. */
+export async function renderMeuModelo(row: MeuModeloRow, clip: ClipRow, out: string, dict: Dictionary = {}): Promise<void> {
+  const words = fixWords(clipWords(clip), dict);
+  if (!words.length) throw new UserError('Este corte não tem fala transcrita para o modelo usar.');
+  await finalizeFromClean({
+    clean: clip.clean_path!,
+    cleanStart: clip.clean_start_ms! / 1000,
+    words,
+    start: clip.start_ms / 1000,
+    end: clip.end_ms / 1000,
+    captions: meuCaptions(row, clipCaptions(clip)),
+    aspect: clip.aspect as Aspect,
+    cleanKind: cleanKindOf(clip),
+    framing: clipFraming(clip),
+    out,
+    title: clip.title,
   });
 }
 
@@ -91,24 +112,29 @@ async function processOne(id: string): Promise<void> {
   if (!claimed.changes) return;
   const req = db().prepare('select * from studio_requests where id = ?').get(id) as StudioRequestRow;
   const clip = db().prepare('select * from clips where id = ?').get(req.clip_id) as ClipRow | undefined;
-  const modelo = getModelo(req.instructions.slice(PREFIX.length));
+  const ref = req.instructions.slice(PREFIX.length);
+  const meu = ref.startsWith(MEU_PREFIX) ? getMeu(req.user_id, ref) : undefined;
+  const modelo = meu ? undefined : getModelo(ref);
+  const nome = meu?.nome ?? modelo?.nome ?? '';
   try {
-    if (!modelo) throw new UserError('Este modelo não existe mais.');
+    if (!modelo && !meu) throw new UserError('Este modelo não existe mais.');
     if (!clip || !isEditable(clip)) throw new UserError('A versão limpa deste corte não está mais no servidor.');
     const resultId = randomUUID();
     const dir = path.join(clipsDir(clip.job_id), 'studio', req.id);
     await mkdir(dir, { recursive: true });
     const file = path.join(dir, `${resultId}.mp4`);
     const started = Date.now();
-    await renderModelo(modelo, clip, file);
+    const dict = getDictionary(req.user_id);
+    if (meu) await renderMeuModelo(meu, clip, file, dict);
+    else await renderModelo(modelo!, clip, file, dict);
     const { size } = await stat(file);
     db()
       .prepare(`insert into studio_results (id, request_id, user_id, file_path, mime, label, size) values (?, ?, ?, ?, ?, ?, ?)`)
-      .run(resultId, req.id, req.user_id, file, 'video/mp4', `Modelo · ${modelo.nome}`, size);
+      .run(resultId, req.id, req.user_id, file, 'video/mp4', `Modelo · ${nome}`, size);
     const secs = Math.round((Date.now() - started) / 1000);
     db()
       .prepare(`update studio_requests set status = 'done', note = ?, completed_at = ? where id = ?`)
-      .run(`Modelo "${modelo.nome}" aplicado pelo Clyps em ${secs} s. Sem IA e sem custo.`, now(), id);
+      .run(`Modelo "${nome}" aplicado pelo Clyps em ${secs} s. Sem IA e sem custo.`, now(), id);
   } catch (err) {
     console.error(`[modelo ${id}] falhou:`, err);
     fail(id, `O modelo falhou: ${String((err as Error)?.message ?? err).split('\n')[0].slice(0, 200)}`);
@@ -157,7 +183,7 @@ export function aplicarModelos(userId: string, body: { modeloId?: unknown; clipI
     clips = db().prepare('select * from clips where job_id = ? and user_id = ? order by idx').all(jobId, userId) as ClipRow[];
     if (!clips.length) throw new UserError('Este vídeo ainda não tem cortes.');
   } else {
-    if (!getModelo(modeloId)) throw new UserError('Modelo não encontrado.');
+    if (modeloId.startsWith(MEU_PREFIX) ? !getMeu(userId, modeloId) : !getModelo(modeloId)) throw new UserError('Modelo não encontrado.');
     const ids = Array.isArray(body.clipIds) ? [...new Set(body.clipIds.map(String))] : [];
     if (!ids.length) throw new UserError('Escolha pelo menos um corte.');
     clips = ids
@@ -171,7 +197,9 @@ export function aplicarModelos(userId: string, body: { modeloId?: unknown; clipI
     .get(userId, MODELO_OPS) as { n: number };
   if (open.n + clips.length > MAX_OPEN) throw new UserError('Já há muitos modelos na fila. Espere alguns terminarem.');
 
-  const picks = modeloId === 'variar' ? sortearModelos(clips.length) : clips.map(() => getModelo(modeloId)!);
+  const meu = modeloId.startsWith(MEU_PREFIX) ? getMeu(userId, modeloId) : undefined;
+  const picks: { id: string; nome: string }[] =
+    modeloId === 'variar' ? sortearModelos(clips.length) : clips.map(() => (meu ? { id: `${MEU_PREFIX}${meu.id}`, nome: meu.nome } : getModelo(modeloId)!));
   const out: Aplicacao = { requests: [], modelos: [], skipped: [] };
   clips.forEach((clip, i) => {
     const m = picks[i];

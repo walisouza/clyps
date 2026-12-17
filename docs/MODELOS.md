@@ -10,7 +10,7 @@ Os modelos são receitas prontas (cor, texto, ritmo, formato) que o usuário apl
 - O render reaproveita `burnPregacao` (`server/src/pregacao.ts`) por meio de `finalizeFromClean`; o que é próprio do modelo entra em `extra` (`BurnExtra`).
 - Cada aplicação vira um pedido do Estúdio (operação `modelo`) com o resultado em vídeo, rotulado `Modelo · <nome>`. Aparece no corte e na página Estúdio (Ver, Baixar, Publicar). O Claude (ponte) não atende esses pedidos.
 
-API: `GET /api/modelos`, `POST /api/modelos/aplicar` (`{ modeloId, clipIds }` ou `{ modeloId: 'variar', jobId }`) e `GET /api/modelos/:id/preview.jpg` (prévia guardada em `DATA_DIR/modelos-preview`).
+API: `GET /api/modelos` (inclui os "Meus modelos", categoria `meus`), `POST /api/modelos/aplicar` (`{ modeloId, clipIds }` ou `{ modeloId: 'variar', jobId }`) e `GET /api/modelos/:id/preview.jpg` (prévia guardada em `DATA_DIR/modelos-preview`).
 
 ## Adicionar um modelo
 
@@ -40,3 +40,26 @@ Acrescente um objeto em `MODELOS` (`server/src/modelos.ts`):
 - Fundo novo: acrescente um ramo em `modeloExtra` (`compose` recompõe o quadro; `background` gera um gradiente sem o vídeo).
 - A prévia do card é gerada sozinha na primeira vez (com o primeiro corte do usuário, ou um quadro de exemplo) e se renova quando a receita muda.
 - Teste: renderize o modelo num corte (ou use um script com `finalizeFromClean` e `modeloExtra`) e confira o mp4 com `ffprobe`.
+
+## Editor de corte e Modelos (fase 2)
+
+O editor (`web/src/pages/ClipEditor.tsx`) tem layout de editor de vídeo: ferramentas à esquerda (Modelos, Legenda, Texto, Cor, Formato, Corte), painel da aba, player 9:16, inspetor com os ajustes finos e linha do tempo (alças de início/fim, cabeça de reprodução, blocos de legenda). A aba **Modelos** aplica qualquer modelo ao corte aberto (`POST /api/modelos/aplicar` com `clipIds: [id]`); o resultado aparece na página do vídeo, não no editor.
+
+### Meus modelos
+
+"Salvar como modelo" (barra do editor) guarda a combinação atual de legenda e cor (estilo/template, tom, LUT e intensidade, vinheta, brilho, tamanho, destaque, posição, entrelinha, rotoscopia) na tabela `user_modelos` (`server/src/meus-modelos.ts`). Eles aparecem em `GET /api/modelos` com `categoria: 'meus'` e id `meu:<uuid>`, e se aplicam pelo mesmo `POST /api/modelos/aplicar`: o render usa a legenda do corte com esses ajustes por cima (o mesmo caminho do "Salvar" do editor, sem receita de modelo). CRUD: `GET/POST /api/meus-modelos`, `PUT/DELETE /api/meus-modelos/:id`. Na página Modelos há o chip "Meus modelos".
+
+### Palavras-chave escolhidas à mão
+
+- `GET /api/clips/:id/keywords` devolve as palavras candidatas do corte (`keywordCandidates` em `server/src/keywords.ts`); as que a escolha automática (`pickKeywords`) usaria vêm com `auto: true`.
+- A aba Legenda mostra chips; a escolha é salva ao clicar em Salvar, em `clips.keywords_json` (lista de palavras em minúsculas; `null` = automático). Vale para todas as ocorrências da palavra.
+- Os modelos que usam palavra-chave (P&B + palavra colorida, Palavra-chave gigante, Zoom punch, o destaque de qualquer modelo com `chaves: true`, e o flash/glitch quando faltam cortes) chamam `resolveKeywords(words, escolha)`: com escolha manual usam só ela, sem escolha usam `pickKeywords`. Para um modelo novo respeitar a escolha, use `resolveKeywords` em vez de `pickKeywords` e passe `keywords` em `modeloExtra`.
+- Os templates de igreja (Pregação, Impacto, Limpo, Jovem, Cinema) escolhem a palavra forte pela estrutura da frase (`pregacao.ts`, o mesmo código dos cortes automáticos) e não leem essa escolha.
+
+### Dicionário pessoal
+
+Pares "errado → certo" em `users.dictionary` (JSON), criados pelo botão "Sempre corrigir" que aparece na aba Texto quando uma palavra é trocada (`server/src/dictionary.ts`; `GET/POST /api/account/dictionary`, `DELETE /api/account/dictionary/:palavra`). É aplicado ao abrir o editor (`suggested` em `GET /api/clips/:id/editor`) e nos resultados dos Modelos e dos Meus modelos (`renderModelo`/`renderMeuModelo`). O pipeline de cortes automáticos não usa o dicionário.
+
+### Prévias do editor
+
+A cor no player é um filtro CSS aproximado (`web/src/pages/editor/preview.ts`): serve só de referência; o LUT, a vinheta e o grão de verdade saem do servidor ao salvar. A zona segura (Reels, TikTok, Shorts) é um overlay opcional com valores aproximados.

@@ -116,6 +116,16 @@ create table if not exists studio_results (
 );
 create index if not exists studio_results_request_idx on studio_results (request_id);
 
+-- "Meus modelos": combinações de legenda/cor que o usuário salvou no editor (server/src/meus-modelos.ts).
+create table if not exists user_modelos (
+  id text primary key,
+  user_id text not null references users (id) on delete cascade,
+  nome text not null,
+  config text not null default '{}',
+  created_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+create index if not exists user_modelos_user_idx on user_modelos (user_id, created_at);
+
 create table if not exists credit_ledger (
   id integer primary key autoincrement,
   user_id text not null references users (id) on delete cascade,
@@ -172,6 +182,8 @@ export type ClipRow = {
   render_error: string | null;
   clean_kind: string | null;
   framing_json: string | null;
+  /** Palavras-chave escolhidas no editor (JSON: lista de palavras); null = escolha automática. */
+  keywords_json: string | null;
 };
 
 let conn: Database.Database | null = null;
@@ -210,6 +222,8 @@ export function db(): Database.Database {
     ensureColumn(conn, 'clips', 'render_error', 'text');
     ensureColumn(conn, 'clips', 'clean_kind', 'text'); // null = clipe antigo, versão limpa já reenquadrada
     ensureColumn(conn, 'clips', 'framing_json', 'text');
+    ensureColumn(conn, 'clips', 'keywords_json', 'text'); // escolha manual das palavras-chave (null = automática)
+    ensureColumn(conn, 'users', 'dictionary', 'text'); // dicionário pessoal (JSON { errado: certo })
     ensureColumn(conn, 'posts', 'result_id', 'text'); // versão do Estúdio publicada (null = clipe original)
   }
   return conn;

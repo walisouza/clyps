@@ -14,7 +14,9 @@ import { MAX_COOKIES_BYTES, cookiesPath, cookiesStatus, looksLikeNetscapeCookies
 import { db, requeueJob, type ClipRow, type JobRow } from './db.js';
 import { ytInfo, type VideoInfo } from './media.js';
 import { clipsDir } from './pipeline.js';
-import { editorData, isEditable, saveEdit } from './editor.js';
+import { editorData, isEditable, keywordsData, saveEdit } from './editor.js';
+import { addPair, getDictionary, removePair } from './dictionary.js';
+import { createMeu, deleteMeu, listMeus, meuConfig, renameMeu } from './meus-modelos.js';
 import { UserError } from './errors.js';
 import { normalizeOptions, normalizeCaptions } from './types.js';
 import { deletionPage, privacyPage, termsPage } from './legal.js';
@@ -222,6 +224,19 @@ export function createApp() {
     const captions = req.body?.captions === null ? null : normalizeCaptions(req.body?.captions);
     db().prepare('update users set caption_defaults = ? where id = ?').run(captions ? JSON.stringify(captions) : null, (req as AuthedRequest).user.id);
     res.json({ captions });
+  });
+
+  // ── Dicionário pessoal (Jesús → Jesus): vale no editor e nos Modelos, não nos cortes automáticos ──
+  api.get('/account/dictionary', requireAuth, (req, res) => {
+    res.json({ dictionary: getDictionary((req as AuthedRequest).user.id) });
+  });
+  api.post('/account/dictionary', requireAuth, (req, res) => {
+    const dict = addPair((req as AuthedRequest).user.id, req.body?.from, req.body?.to);
+    if (!dict) return void res.status(400).json({ error: 'Informe uma palavra e a correção (uma palavra cada, diferentes entre si).' });
+    res.json({ dictionary: dict });
+  });
+  api.delete('/account/dictionary/:from', requireAuth, (req, res) => {
+    res.json({ dictionary: removePair((req as AuthedRequest).user.id, req.params.from) });
   });
 
   // ── Conta ──
@@ -602,7 +617,14 @@ export function createApp() {
         error: 'Este clipe foi gerado antes do editor existir. Crie o corte de novo para poder editar.',
       });
     }
-    res.json(editorData(clip));
+    res.json(editorData(clip, user.id));
+  });
+
+  api.get('/clips/:id/keywords', requireAuth, (req, res) => {
+    const user = (req as AuthedRequest).user;
+    const clip = db().prepare('select * from clips where id = ? and user_id = ?').get(req.params.id, user.id) as ClipRow | undefined;
+    if (!clip) return void res.status(404).json({ error: 'Clipe não encontrado.' });
+    res.json(keywordsData(clip, user.id));
   });
 
   api.put('/clips/:id/editor', requireAuth, (req, res) => {
@@ -620,6 +642,7 @@ export function createApp() {
         captions: b.captions,
         texts: Array.isArray(b.texts) ? b.texts.slice(0, 5000) : undefined,
         framing: b.framing,
+        keywords: b.keywords === null ? null : Array.isArray(b.keywords) ? b.keywords.slice(0, 200) : undefined,
       });
       res.json({ ok: true });
     } catch (err) {
@@ -697,17 +720,56 @@ export function createApp() {
     const uid = (req as AuthedRequest).user.id;
     warmPreviews(uid);
     res.json({
-      categorias: CATEGORIAS,
-      modelos: MODELOS.map((m) => ({
-        id: m.id,
-        nome: m.nome,
-        categoria: m.categoria,
-        descricao: m.descricao,
-        emAlta: m.emAlta,
-        previewUrl: `/api/modelos/${m.id}/preview.jpg`,
-        previewPronto: previewReady(m, uid),
-      })),
+      categorias: [...CATEGORIAS, { id: 'meus', nome: 'Meus modelos' }],
+      modelos: [
+        ...MODELOS.map((m) => ({
+          id: m.id,
+          nome: m.nome,
+          categoria: m.categoria,
+          descricao: m.descricao,
+          emAlta: m.emAlta,
+          previewUrl: `/api/modelos/${m.id}/preview.jpg`,
+          previewPronto: previewReady(m, uid),
+        })),
+        ...listMeus(uid).map((r) => ({
+          id: `meu:${r.id}`,
+          nome: r.nome,
+          categoria: 'meus',
+          descricao: 'Modelo salvo por você no editor: legenda, cor e tamanho.',
+          emAlta: false,
+          previewUrl: null,
+          previewPronto: true,
+          style: meuConfig(r).style,
+        })),
+      ],
     });
+  });
+
+  // ── Meus modelos (salvos pelo editor) ──
+  api.get('/meus-modelos', requireAuth, (req, res) => {
+    res.json({ modelos: listMeus((req as AuthedRequest).user.id).map((r) => ({ id: `meu:${r.id}`, nome: r.nome, config: meuConfig(r) })) });
+  });
+  api.post('/meus-modelos', requireAuth, (req, res) => {
+    try {
+      const r = createMeu((req as AuthedRequest).user.id, req.body?.nome, req.body?.config);
+      res.status(201).json({ id: `meu:${r.id}`, nome: r.nome, config: meuConfig(r) });
+    } catch (err) {
+      if (err instanceof UserError) return void res.status(400).json({ error: err.message });
+      throw err;
+    }
+  });
+  api.put('/meus-modelos/:id', requireAuth, (req, res) => {
+    try {
+      const r = renameMeu((req as AuthedRequest).user.id, req.params.id, req.body?.nome);
+      res.json({ id: `meu:${r.id}`, nome: r.nome, config: meuConfig(r) });
+    } catch (err) {
+      if (err instanceof UserError) return void res.status(400).json({ error: err.message });
+      throw err;
+    }
+  });
+  api.delete('/meus-modelos/:id', requireAuth, (req, res) => {
+    if (!deleteMeu((req as AuthedRequest).user.id, req.params.id)) return void res.status(404).json({ error: 'Modelo não encontrado.' });
+    res.json({ ok: true });
   });
 
   api.get('/modelos/:id/preview.jpg', requireAuth, async (req, res) => {

@@ -60,6 +60,8 @@ export default function App() {
   const [session, setSession] = useState<Session | undefined>(undefined);
   const [error, setError] = useState(false);
   const { pathname } = useLocation();
+  // O editor de corte ocupa a tela toda (sem barra lateral nem abas), como um editor de vídeo.
+  const editing = /^\/clips\/[^/]+\/editar/.test(pathname);
 
   useEffect(() => {
     api.me().then(setSession).catch(() => setError(true));
@@ -78,7 +80,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app${editing ? ' editing' : ''}`}>
       <aside className="sidebar">
         <Link to="/" className="side-logo" aria-label="Clyps, início">
           <Logo />
@@ -124,7 +126,7 @@ export default function App() {
           app reiniciado.
         </div>
       )}
-      <main className={`page${pathname.startsWith('/modelos') ? ' wide' : ''}`}>
+      <main className={editing ? 'ed-host' : `page${pathname.startsWith('/modelos') ? ' wide' : ''}`}>
         <Routes>
           <Route path="/" element={<NewClip features={session.features} />} />
           <Route path="/modelos" element={<Modelos />} />
