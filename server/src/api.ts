@@ -24,6 +24,8 @@ import {
   getRequest, getResult, listForClip, listForJob, listForUser, requestJson, resultsFor, retryRequest, saveResult,
 } from './studio.js';
 import { enqueueAuto, isAutomatic } from './studio-auto.js';
+import { CATEGORIAS, getModelo, MODELOS } from './modelos.js';
+import { aplicarModelos, previewFor, previewReady, scanModelos, warmPreviews } from './modelos-run.js';
 import {
   accountNames, createPosts, disconnect, finishLogin, listAccounts, loginUrl, postJson, publicClipPath, runDuePosts, verifyPublicClip, verifyPublicResult, type PostRow,
 } from './meta.js';
@@ -678,6 +680,7 @@ export function createApp() {
     if (!retryRequest(req.params.id, (req as AuthedRequest).user.id)) {
       return void res.status(409).json({ error: 'Só dá para tentar de novo um pedido que falhou.' });
     }
+    scanModelos(); // se for um modelo, volta para a fila local
     res.json({ ok: true });
   });
 
@@ -687,6 +690,52 @@ export function createApp() {
     res.setHeader('Cache-Control', 'private, max-age=3600');
     if (req.query.download) res.download(r.file_path, `${slug(r.label)}${path.extname(r.file_path)}`);
     else res.sendFile(r.file_path, { headers: { 'Content-Type': r.mime } });
+  });
+
+  // ── Modelos: um clique, sem IA (ffmpeg local) ──
+  api.get('/modelos', requireAuth, (req, res) => {
+    const uid = (req as AuthedRequest).user.id;
+    warmPreviews(uid);
+    res.json({
+      categorias: CATEGORIAS,
+      modelos: MODELOS.map((m) => ({
+        id: m.id,
+        nome: m.nome,
+        categoria: m.categoria,
+        descricao: m.descricao,
+        emAlta: m.emAlta,
+        previewUrl: `/api/modelos/${m.id}/preview.jpg`,
+        previewPronto: previewReady(m, uid),
+      })),
+    });
+  });
+
+  api.get('/modelos/:id/preview.jpg', requireAuth, async (req, res) => {
+    const m = getModelo(req.params.id);
+    if (!m) return void res.status(404).json({ error: 'Modelo não encontrado.' });
+    try {
+      const file = await previewFor(m, (req as AuthedRequest).user.id);
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      res.sendFile(file, { headers: { 'Content-Type': 'image/jpeg' } });
+    } catch (err) {
+      console.error(`[prévia ${m.id}]`, String((err as Error)?.message ?? err).slice(0, 300));
+      res.status(502).json({ error: 'Não foi possível gerar a prévia.' });
+    }
+  });
+
+  api.post('/modelos/aplicar', requireAuth, (req, res) => {
+    try {
+      const r = aplicarModelos((req as AuthedRequest).user.id, req.body ?? {});
+      res.status(r.requests.length ? 201 : 400).json({
+        queued: r.requests.length,
+        modelos: r.modelos,
+        skipped: r.skipped,
+        ...(r.requests.length ? {} : { error: r.skipped[0]?.motivo ?? 'Nada para aplicar.' }),
+      });
+    } catch (err) {
+      if (err instanceof UserError) return void res.status(400).json({ error: err.message });
+      throw err;
+    }
   });
 
   // ── Ponte: API que o Claude usa (Authorization: Bearer BRIDGE_TOKEN) ──

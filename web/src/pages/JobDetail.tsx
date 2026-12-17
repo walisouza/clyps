@@ -243,6 +243,11 @@ export default function JobDetail() {
                       Publicar
                     </button>
                   )}
+                  {c.editable && !c.rerendering && (
+                    <Link to={`/modelos?job=${job.id}&clip=${c.id}`} className="chip studio-btn modelos-btn" title="Aplicar um modelo (cor, texto, ritmo) com um clique, sem IA">
+                      Modelos
+                    </Link>
+                  )}
                   {!c.rerendering && (
                     <button type="button" className="chip studio-btn" onClick={() => setStudioClip(c)} title="Edição avançada feita pelo Claude (Adobe e ffmpeg)">
                       ✦ Estúdio

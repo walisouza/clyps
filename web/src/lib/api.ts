@@ -1,5 +1,5 @@
 import type { Framing } from './framing';
-import type { CaptionSettings, Clip, EditorData, Features, Job, JobOptions, HashtagSuggestion, MetaStatus, Network, Post, StudioOperation, StudioRequest, TrendsData, VideoPreview } from './types';
+import type { AplicarModeloResult, CaptionSettings, Clip, EditorData, Features, Job, JobOptions, HashtagSuggestion, MetaStatus, Modelo, ModeloCategoria, Network, Post, StudioOperation, StudioRequest, TrendsData, VideoPreview } from './types';
 
 export type User = { id: string; email: string; credits: number; isAdmin: boolean };
 
@@ -99,6 +99,11 @@ export const api = {
     cancel: (id: string) => request<{ ok: true }>(`/studio/${id}`, { method: 'DELETE' }),
     retry: (id: string) => post<{ ok: true }>(`/studio/${id}/retry`, {}),
     resultUrl: (id: string, download = false) => `/api/studio/results/${id}/file${download ? '?download=1' : ''}`,
+  },
+
+  modelos: {
+    list: () => request<{ categorias: { id: ModeloCategoria; nome: string }[]; modelos: Modelo[] }>('/modelos'),
+    aplicar: (body: { modeloId: string; clipIds?: string[]; jobId?: string }) => post<AplicarModeloResult>('/modelos/aplicar', body),
   },
 
   meta: {

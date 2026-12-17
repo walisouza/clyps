@@ -243,14 +243,15 @@ function releaseStaleClaims(): void {
   db()
     .prepare(
       `update studio_requests set status = 'pending', claimed_at = null
-       where status = 'working' and claimed_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)`,
+       where status = 'working' and operations <> '["modelo"]' and claimed_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)`,
     )
     .run(`-${CLAIM_TIMEOUT_MIN} minutes`);
 }
 
 export function bridgeList(status: StudioStatus | 'open'): (StudioRequestRow & { clip: ClipRow })[] {
   releaseStaleClaims();
-  const where = status === 'open' ? `r.status in ('pending', 'working')` : `r.status = ?`;
+  // Pedidos de modelo são feitos pelo próprio Clyps (modelos-run.ts), não pelo Claude.
+  const where = (status === 'open' ? `r.status in ('pending', 'working')` : `r.status = ?`) + ` and r.operations <> '["modelo"]'`;
   const rows = db()
     .prepare(`select r.* from studio_requests r where ${where} order by r.created_at limit 50`)
     .all(...(status === 'open' ? [] : [status])) as StudioRequestRow[];

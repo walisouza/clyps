@@ -198,3 +198,22 @@ export type TrendsData = {
   refreshing: boolean;
 };
 export type HashtagSuggestion = { tag: string; reason: 'em alta' | 'nicho em alta' | 'nicho' };
+
+export type ModeloCategoria = 'cor' | 'texto' | 'ritmo' | 'formato' | 'igreja';
+
+export type Modelo = {
+  id: string;
+  nome: string;
+  categoria: ModeloCategoria;
+  descricao: string;
+  emAlta: boolean;
+  previewUrl: string;
+  /** A prévia já foi gerada (a primeira vez leva alguns segundos por modelo). */
+  previewPronto: boolean;
+};
+
+export type AplicarModeloResult = {
+  queued: number;
+  modelos: { clipId: string; modeloId: string; nome: string }[];
+  skipped: { clipId: string; motivo: string }[];
+};

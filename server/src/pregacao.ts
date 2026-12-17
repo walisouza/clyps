@@ -92,7 +92,7 @@ export function remap(cuts: Cut[], t: number, speed = PREGACAO_SPEED): number {
 export const outputDuration = (cuts: Cut[], speed = PREGACAO_SPEED) =>
   cuts.reduce((s, c) => s + c.end - c.start, 0) / speed;
 
-function assTime(sec: number): string {
+export function assTime(sec: number): string {
   const cs = Math.max(0, Math.round(sec * 100));
   const h = Math.floor(cs / 360000);
   const m = Math.floor((cs % 360000) / 6000);
@@ -100,7 +100,7 @@ function assTime(sec: number): string {
   return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs % 100).padStart(2, '0')}`;
 }
 
-const clean = (t: string) => t.replace(/[{}\\\r\n]/g, '').trim();
+export const clean = (t: string) => t.replace(/[{}\\\r\n]/g, '').trim();
 const STOP = new Set(
   ('a o as os e é de da do das dos na no nas nos em um uma uns umas que se pra para com por ao aos à às ele ela eles elas ' +
     'eu tu nós vós você vocês me te lhe nos mas ou já sim não tem têm vai vão está estão ser foi era isso esse essa este ' +
@@ -366,6 +366,36 @@ function splitAss(ass: string): { front: string; back: string } {
   return { front: mk(front), back: mk(back) };
 }
 
+/** Contexto que os modelos (server/src/modelos.ts) recebem para montar legenda e efeitos nos tempos do vídeo final. */
+export type BurnCtx = {
+  cuts: Cut[];
+  /** Palavras já nos tempos do vídeo final. */
+  words: Word[];
+  duration: number;
+  /** Instantes (vídeo final) em que um corte do ritmo une dois trechos. */
+  cutTimes: number[];
+  width: number;
+  height: number;
+};
+
+/** Ajustes extras do render de um modelo; sem isso, o render é exatamente o do template. */
+export type BurnExtra = {
+  /** Filtros ffmpeg de cor, aplicados depois do LUT. */
+  grade?: string;
+  /** Grão (0 = nenhum); sem valor, o do template. */
+  grain?: number;
+  /** Trilha de fundo (padrão: sim). */
+  music?: boolean;
+  /** Legenda ASS própria, no lugar da do template. */
+  ass?: (c: BurnCtx) => string;
+  /** Efeitos de ritmo (zoom, flash, glitch), no fim da cadeia de vídeo. */
+  effects?: (c: BurnCtx) => string;
+  /** Recomposição do quadro (ex.: vídeo no terço de cima, fundo desfocado). */
+  compose?: (c: BurnCtx) => string;
+  /** Sem o vídeo: fundo em gradiente gerado pelo ffmpeg, só com o áudio do corte. */
+  background?: { c0: string; c1: string };
+};
+
 export type BurnInput = {
   clean: string;
   out: string;
@@ -393,6 +423,8 @@ export type BurnInput = {
   autoColor?: boolean;
   /** Palavras grandes atrás da pessoa (rotoscopia). */
   behind?: boolean;
+  /** Só para modelos. */
+  extra?: BurnExtra;
   writeAss: (path: string, content: string) => Promise<void>;
 };
 
@@ -409,9 +441,21 @@ export async function burnPregacao(input: BurnInput): Promise<void> {
   const look = templateLook(template, input.tone ?? 'escuro');
   const firstWord = outWords.find((w) => w.word.trim());
   const hook = input.title?.trim() ? { text: input.title, end: Math.max(2.2, Math.min(3.2, (firstWord?.start ?? 0) + 2.6)) } : undefined;
-  const ass = buildPregacaoAss(outWords, input.width, input.height, {
-    template, scale: input.scale, lineGap: input.lineGap, tone: input.tone, hook, behind: input.behind,
-  });
+  const ex = input.extra ?? {};
+  const total = outputDuration(cuts);
+  const ctx: BurnCtx = {
+    cuts,
+    words: outWords,
+    duration: total,
+    cutTimes: cuts.slice(1).map((_, i) => cuts.slice(0, i + 1).reduce((a, c) => a + c.end - c.start, 0) / PREGACAO_SPEED),
+    width: input.width,
+    height: input.height,
+  };
+  const ass = ex.ass
+    ? ex.ass(ctx)
+    : buildPregacaoAss(outWords, input.width, input.height, {
+        template, scale: input.scale, lineGap: input.lineGap, tone: input.tone, hook, behind: input.behind,
+      });
 
   // Cor: correção medida no próprio clipe + LUT do template (ou o escolhido) com intensidade.
   const measure = input.autoColor === false ? null : await measureClip(input.clean, input.offsetSec, input.durationSec);
@@ -435,28 +479,47 @@ export async function burnPregacao(input: BurnInput): Promise<void> {
   const n = cuts.length;
   const pw = Math.round(W / PUNCH / 2) * 2;
   const ph = Math.round(H / PUNCH / 2) * 2;
-  const f: string[] = [
-    input.framing,
-    `[base]fps=30,split=${n}${cuts.map((_, i) => `[s${i}]`).join('')}`,
-    `[0:a]asplit=${n}${cuts.map((_, i) => `[t${i}]`).join('')}`,
-  ];
+  const f: string[] = [];
+  if (ex.background) {
+    // Modelo "só texto": nada do vídeo, só o áudio; o fundo é um gradiente do próprio ffmpeg.
+    f.push(`[0:a]asplit=${n}${cuts.map((_, i) => `[t${i}]`).join('')}`);
+  } else {
+    f.push(
+      input.framing,
+      `[base]fps=30,split=${n}${cuts.map((_, i) => `[s${i}]`).join('')}`,
+      `[0:a]asplit=${n}${cuts.map((_, i) => `[t${i}]`).join('')}`,
+    );
+  }
   cuts.forEach((c, i) => {
     const punch = i % 2 === 1 ? `,crop=${pw}:${ph}:(iw-ow)/2:ih*0.06,scale=${W}:${H}:flags=lanczos` : '';
-    f.push(`[s${i}]trim=${c.start.toFixed(3)}:${c.end.toFixed(3)},setpts=PTS-STARTPTS${punch},setsar=1[v${i}]`);
+    if (!ex.background) f.push(`[s${i}]trim=${c.start.toFixed(3)}:${c.end.toFixed(3)},setpts=PTS-STARTPTS${punch},setsar=1[v${i}]`);
     const d = c.end - c.start;
     f.push(`[t${i}]atrim=${c.start.toFixed(3)}:${c.end.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.015,afade=t=out:st=${Math.max(0, d - 0.02).toFixed(3)}:d=0.02[u${i}]`);
   });
-  f.push(`${cuts.map((_, i) => `[v${i}]`).join('')}concat=n=${n}:v=1:a=0,setpts=PTS/${PREGACAO_SPEED},fps=30,format=gbrp,${correction}[cc]`);
-  f.push(lutChain('cc', 'lut', lutId, strength));
-  f.push(
-    `[lut]${bright}unsharp=5:5:0.3,${vig}${letterbox}${hook && dim > 0 ? `drawbox=c=black@${dim.toFixed(2)}:t=fill:enable='lt(t,${hook.end.toFixed(2)})',` : ''}` +
-      `${look.grain ? `noise=alls=${look.grain}:allf=t,` : ''}format=yuv420p[v]`,
-  );
-  f.push(`${cuts.map((_, i) => `[u${i}]`).join('')}concat=n=${n}:v=0:a=1,atempo=${PREGACAO_SPEED},aresample=44100,aformat=channel_layouts=stereo,asplit[voz][sc]`);
-  f.push('[1:a]volume=-15dB,aformat=channel_layouts=stereo,afade=t=in:d=1.5[mus]');
-  f.push('[mus][sc]sidechaincompress=threshold=0.03:ratio=5:attack=20:release=400[musd]');
-  f.push('[voz][musd]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.0:LRA=9[a]');
-  const total = outputDuration(cuts);
+  if (ex.background) {
+    const { c0, c1 } = ex.background;
+    f.push(
+      `gradients=size=${W}x${H}:rate=30:duration=${(total + 0.5).toFixed(2)}:c0=${c0}:c1=${c1}:x0=0:y0=0:x1=${W}:y1=${H}:speed=0.015,setsar=1,format=yuv420p[v]`,
+    );
+  } else {
+    f.push(`${cuts.map((_, i) => `[v${i}]`).join('')}concat=n=${n}:v=1:a=0,setpts=PTS/${PREGACAO_SPEED},fps=30,format=gbrp,${correction}[cc]`);
+    f.push(lutChain('cc', 'lut', lutId, strength));
+    const grain = ex.grain ?? look.grain;
+    const fx = ex.effects ? ex.effects(ctx) : '';
+    f.push(
+      `[lut]${bright}unsharp=5:5:0.3,${ex.grade ? `${ex.grade},` : ''}${ex.compose ? `${ex.compose(ctx)},` : ''}${vig}${letterbox}${hook && dim > 0 ? `drawbox=c=black@${dim.toFixed(2)}:t=fill:enable='lt(t,${hook.end.toFixed(2)})',` : ''}` +
+        `${grain ? `noise=alls=${grain}:allf=t,` : ''}${fx ? `${fx},` : ''}format=yuv420p[v]`,
+    );
+  }
+  const voice = `${cuts.map((_, i) => `[u${i}]`).join('')}concat=n=${n}:v=0:a=1,atempo=${PREGACAO_SPEED},aresample=44100,aformat=channel_layouts=stereo`;
+  if (ex.music === false) {
+    f.push(`${voice},loudnorm=I=-14:TP=-1.0:LRA=9[a]`);
+  } else {
+    f.push(`${voice},asplit[voz][sc]`);
+    f.push('[1:a]volume=-15dB,aformat=channel_layouts=stereo,afade=t=in:d=1.5[mus]');
+    f.push('[mus][sc]sidechaincompress=threshold=0.03:ratio=5:attack=20:release=400[musd]');
+    f.push('[voz][musd]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.0:LRA=9[a]');
+  }
   const graded = `${input.out}.base.mp4`;
   const maskFile = `${input.out}.mask.mp4`;
   const frontAss = input.assPath;
@@ -465,7 +528,7 @@ export async function burnPregacao(input: BurnInput): Promise<void> {
     await run('ffmpeg', [
       '-y', '-v', 'error',
       '-ss', Math.max(0, input.offsetSec).toFixed(3), '-t', input.durationSec.toFixed(3), '-i', input.clean,
-      '-stream_loop', '-1', '-i', MUSIC_FILE,
+      ...(ex.music === false ? [] : ['-stream_loop', '-1', '-i', MUSIC_FILE]),
       '-filter_complex', f.join(';'),
       '-map', '[v]', '-map', '[a]',
       '-t', total.toFixed(3),
