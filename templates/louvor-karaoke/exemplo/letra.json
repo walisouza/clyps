@@ -1,0 +1,36 @@
+{
+ "blocos": [
+  {
+   "linhas": [
+    [
+     {"texto": "se|nhor,", "tempos": [2.6, 3.267]},
+     {"texto": "a|qui", "tempos": [3.267, 3.933]},
+     {"texto": "es|tou", "tempos": [3.933, 4.6]}
+    ],
+    [
+     {"texto": "em", "tempos": [4.9, 5.283]},
+     {"texto": "si|lên|cio,", "tempos": [5.283, 6.433]},
+     {"texto": "em", "tempos": [6.433, 6.817]},
+     {"texto": "paz", "tempos": [6.817, 7.2]}
+    ]
+   ]
+  },
+  {
+   "linhas": [
+    [
+     {"texto": "tu|a", "tempos": [9.4, 10.067]},
+     {"texto": "voz", "tempos": [10.067, 10.4]},
+     {"texto": "me", "tempos": [10.4, 10.733]},
+     {"texto": "cha|ma", "tempos": [10.733, 11.4]}
+    ],
+    [
+     {"texto": "e", "tempos": [11.6, 11.914]},
+     {"texto": "eu", "tempos": [11.914, 12.229]},
+     {"texto": "des|can|so", "tempos": [12.229, 13.171]},
+     {"texto": "em", "tempos": [13.171, 13.486]},
+     {"texto": "ti", "tempos": [13.486, 13.8]}
+    ]
+   ]
+  }
+ ]
+}
