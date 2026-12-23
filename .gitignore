@@ -6,3 +6,5 @@ data/
 smoke-out/
 *.log
 .DS_Store
+templates/louvor-karaoke/meus/
+__pycache__/

@@ -1,0 +1,20 @@
+{
+  "louvor": "SUBSTITUTO-louvor.m4a",
+  "inicio": 0,
+  "fim": null,
+  "fundo": "SUBSTITUTO-fundo.jpg",
+  "desfoque": 7,
+  "letra": "letra.json",
+  "cantor": { "nome": "Ana", "foto": null },
+  "participantes": [
+    { "nome": "Bia", "foto": null },
+    { "nome": "Caio", "foto": null },
+    { "nome": "Davi", "foto": null },
+    { "nome": "Lia", "foto": null }
+  ],
+  "final": {
+    "linhas": ["comenta “devocional”", "e entra no nosso grupo"],
+    "logo": "SUBSTITUTO-logo.png",
+    "duracao": 5
+  }
+}

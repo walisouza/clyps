@@ -102,6 +102,10 @@ A página **Em alta** mostra o que está sendo buscado no Google no Brasil agora
 
 Para mudar o nicho, no `.env`: `TRENDS_NICHE_NAME`, `TRENDS_SEEDS` (termos que o scanner acompanha, separados por vírgula), `TRENDS_NICHE_WORDS` (palavras que marcam um assunto como do nicho) e `TRENDS_BASE_TAGS`. As buscas do nicho usam a mesma API da página do Google Trends, que às vezes limita servidores; nesse caso a página mostra a última leitura.
 
+## Reel de louvor com karaokê
+
+Modelo à parte, em Python, para Reels de louvor com a letra acendendo sílaba por sílaba. Roda pela linha de comando; ainda não aparece no app. Como usar: [templates/louvor-karaoke](templates/louvor-karaoke/README.md).
+
 ## Limitações conhecidas
 
 - O enquadramento começa pelo centro e é ajustado à mão no editor; ainda não segue o rosto de quem fala.
