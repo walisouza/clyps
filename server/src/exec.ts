@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { TIMEOUT_MARK } from './ytErrors.js';
 
 export type RunResult = { stdout: string; stderr: string };
 
@@ -14,14 +15,19 @@ export function run(cmd: string, args: string[], timeoutMs = 60 * 60 * 1000): Pr
     child.stderr.on('data', (d) => {
       stderr = (stderr + d).slice(-6000);
     });
-    const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGKILL');
+    }, timeoutMs);
     child.on('error', (err) => {
       clearTimeout(timer);
       reject(new Error(`${cmd} não pôde ser executado: ${err.message}`));
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      if (code === 0) resolve({ stdout, stderr });
+      if (timedOut) reject(new Error(`${cmd}: ${TIMEOUT_MARK} após ${Math.round(timeoutMs / 1000)} s`));
+      else if (code === 0) resolve({ stdout, stderr });
       else reject(new Error(`${cmd} saiu com código ${code}: ${stderr.slice(-1500)}`));
     });
   });

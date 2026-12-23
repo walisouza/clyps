@@ -16,6 +16,8 @@ if [ "$LOCAL" = "$REMOTE" ] && [ "${1:-}" != "--force" ]; then
 fi
 
 git reset -q --hard origin/main
+# Valor novo a cada deploy: o Docker baixa o yt-dlp mais recente em vez de usar o do cache.
+export YTDLP_REFRESH=$(date +%s)
 docker compose up -d --build --remove-orphans
 docker image prune -f >/dev/null
 echo "$(date '+%F %T') Atualizado para $(git log -1 --format='%h %s')."

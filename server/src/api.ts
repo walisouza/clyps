@@ -10,6 +10,7 @@ import {
   findUserForLogin, listUsers, setPassword, userCount, userFromToken, type User,
 } from './auth.js';
 import { config } from './config.js';
+import { reportYtError } from './ytErrors.js';
 import { MAX_COOKIES_BYTES, cookiesPath, cookiesStatus, looksLikeNetscapeCookies, removeCookies, saveCookies } from './cookies.js';
 import { db, requeueJob, type ClipRow, type JobRow } from './db.js';
 import { ytInfo, type VideoInfo } from './media.js';
@@ -303,10 +304,8 @@ export function createApp() {
       previewCache.set(key, { at: Date.now(), data });
       if (previewCache.size > 300) previewCache.delete(previewCache.keys().next().value!);
       res.json(data);
-    } catch {
-      res.status(422).json({
-        error: 'Não encontramos um vídeo nesse link. Confira se ele é público ou envie os cookies do navegador.',
-      });
+    } catch (err) {
+      res.status(422).json({ error: reportYtError('prévia', err) });
     } finally {
       previewsRunning--;
     }

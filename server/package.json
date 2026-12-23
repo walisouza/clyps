@@ -6,6 +6,7 @@
     "start": "tsx src/index.ts",
     "dev": "tsx watch src/index.ts",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test scripts/*.test.ts",
     "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
