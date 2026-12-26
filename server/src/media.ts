@@ -29,9 +29,16 @@ export async function probe(file: string): Promise<Probe> {
   };
 }
 
-/** Cookies no formato Netscape (exportado do navegador) usados pelo yt-dlp quando presente. */
-const withCookies = (args: string[], cookiesPath?: string) =>
-  cookiesPath ? ['--cookies', cookiesPath, ...args] : args;
+/**
+ * Argumentos comuns do yt-dlp. O YouTube exige um runtime JavaScript e o yt-dlp só ativa o Deno por
+ * padrão, então apontamos o mesmo Node que roda o servidor (https://github.com/yt-dlp/yt-dlp/wiki/EJS).
+ * Os cookies vêm no formato Netscape, exportados do navegador, quando a pessoa enviou.
+ */
+const ytArgs = (args: string[], cookiesPath?: string) => [
+  '--js-runtimes', `node:${process.execPath}`,
+  ...(cookiesPath ? ['--cookies', cookiesPath] : []),
+  ...args,
+];
 
 export type VideoInfo = {
   title: string;
@@ -46,7 +53,7 @@ const httpUrl = (v: unknown) => (typeof v === 'string' && /^https?:\/\//i.test(v
 export async function ytInfo(url: string, cookiesPath?: string, timeoutMs = 120_000): Promise<VideoInfo> {
   const { stdout } = await run(
     'yt-dlp',
-    withCookies(['--dump-single-json', '--no-playlist', '--no-warnings', '--socket-timeout', '20', '--', url], cookiesPath),
+    ytArgs(['--dump-single-json', '--no-playlist', '--no-warnings', '--socket-timeout', '20', '--', url], cookiesPath),
     timeoutMs,
   );
   const j = JSON.parse(stdout);
@@ -63,7 +70,7 @@ export async function ytInfo(url: string, cookiesPath?: string, timeoutMs = 120_
 export async function ytDownload(url: string, out: string, cookiesPath?: string): Promise<void> {
   await run(
     'yt-dlp',
-    withCookies(
+    ytArgs(
       [
         '--no-playlist', '--no-warnings',
         '-f', 'bv*[height<=1080]+ba/b[height<=1080]/b',

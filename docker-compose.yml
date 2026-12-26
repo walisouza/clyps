@@ -2,7 +2,11 @@
 # Uso: cp .env.example .env  →  docker compose up -d --build
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        # Muda a cada scripts/update.sh, para baixar o yt-dlp mais novo
+        YTDLP_REFRESH: ${YTDLP_REFRESH:-}
     env_file: .env
     environment:
       # Transcrição local pelo Speaches (container abaixo). Para usar outro serviço, defina STT_PROVIDER no .env.

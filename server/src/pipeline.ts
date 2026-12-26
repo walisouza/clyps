@@ -17,6 +17,7 @@ import { cleanFileName, cleanRange, clipFileName, finalizeFromClean, renderClean
 import { heuristicSelect } from './heuristic.js';
 import { mockSelect, selectClips } from './select.js';
 import { ensureSpeachesReady, mockTranscribe, transcribe, transcribeAssemblyAI } from './transcribe.js';
+import { reportYtError } from './ytErrors.js';
 import { captionsFromOptions, normalizeCaptions, normalizeOptions, type Selection } from './types.js';
 
 const STAGE_NAMES: Record<string, string> = {
@@ -92,17 +93,13 @@ async function fetchSource(job: JobRow, tmp: string): Promise<{ file: string; ti
   const url = job.source_url ?? '';
   const userCookies = cookiesPath(job.user_id);
   const cookieFile = existsSync(userCookies) ? userCookies : undefined;
-  const info = await ytInfo(url, cookieFile).catch(() => {
-    throw new UserError(
-      'Não foi possível ler esse link. Se for um vídeo privado ou que exige login, envie os cookies do navegador na tela de novo corte.',
-    );
+  const info = await ytInfo(url, cookieFile).catch((err) => {
+    throw new UserError(reportYtError('leitura do link', err));
   });
   if (info.duration > config.maxDurationSeconds) throw new UserError('O vídeo passa do limite de duração.');
   const file = path.join(tmp, 'source.mp4');
-  await ytDownload(url, file, cookieFile).catch(() => {
-    throw new UserError(
-      'Não foi possível baixar esse vídeo. Alguns sites bloqueiam o download; tente baixar o arquivo e enviar pela aba "Arquivo".',
-    );
+  await ytDownload(url, file, cookieFile).catch((err) => {
+    throw new UserError(reportYtError('download', err));
   });
   return { file, title: info.title };
 }
